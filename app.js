@@ -101,7 +101,51 @@
       || null;
   }
   if (TTS_OK) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+
+  /* ---------------- 预生成音频（edge-tts 离线 MP3，优先于浏览器 TTS） ----------------
+     audio/index.json: { "文本": "文件名.mp3" }；MD5(文本) 与文件名一致。
+     命中则直接播放本地文件（离线可靠、发音稳定），未命中回退浏览器 TTS。 */
+  let AUDIO_INDEX = null;
+  let AUDIO_INDEX_LOADING = false;
+  let CURRENT_AUDIO = null;
+  function loadAudioIndex() {
+    if (AUDIO_INDEX || AUDIO_INDEX_LOADING) return;
+    AUDIO_INDEX_LOADING = true;
+    fetch('audio/index.json', { cache: 'no-cache' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => { AUDIO_INDEX = j || {}; AUDIO_INDEX_LOADING = false; })
+      .catch(() => { AUDIO_INDEX = {}; AUDIO_INDEX_LOADING = false; });
+  }
+  function audioFileFor(text) {
+    if (!AUDIO_INDEX) return null;
+    const fn = AUDIO_INDEX[text];
+    return fn ? 'audio/' + fn : null;
+  }
+  function stopAudio() {
+    if (CURRENT_AUDIO) {
+      try { CURRENT_AUDIO.pause(); CURRENT_AUDIO.src = ''; } catch (e) {}
+      CURRENT_AUDIO = null;
+    }
+  }
+  /* 返回 true 表示已用预生成音频播放（调用方无需再走 TTS） */
+  function playPreAudio(text, rate) {
+    const src = audioFileFor(text);
+    if (!src) return false;
+    loadAudioIndex(); // 首次调用时异步拉索引，本次未命中走 TTS，下次命中
+    try {
+      stopAudio();
+      if (TTS_OK) speechSynthesis.cancel();
+      const a = new Audio(src);
+      a.playbackRate = rate || 1;
+      CURRENT_AUDIO = a;
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
+      return true;
+    } catch (e) { return false; }
+  }
   function speak(text, rate) {
+    // 优先预生成 MP3；未命中回退浏览器 TTS
+    if (playPreAudio(text, rate)) return;
     if (!TTS_OK) {
       ttsWarn('当前浏览器不支持语音朗读，请换用 Chrome / Edge / Safari 打开。');
       return;
@@ -241,7 +285,7 @@
   let view = { name: 'home' };
   let autoToken = 0;   // 连播/跟读的"代次"，切换页面或点按钮时 +1 使旧循环停止
   let following = false;
-  function stopAuto() { autoToken++; following = false; if (TTS_OK) speechSynthesis.cancel(); }
+  function stopAuto() { autoToken++; following = false; stopAudio(); if (TTS_OK) speechSynthesis.cancel(); }
   function go(name, extra) {
     stopAuto();
     view = Object.assign({ name }, extra || {});
