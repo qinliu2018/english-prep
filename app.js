@@ -1649,8 +1649,8 @@
       body += '</div></div>';
     });
     const foot = checked
-      ? '<button class="btn" id="next">➡️ 下一题</button><button class="btn ghost small" id="again">🔁 重做</button>'
-      : (allFilled ? '<button class="btn" id="check">✅ 检查</button>' : '<button class="btn ghost" disabled>先选满所有空</button>');
+      ? '<button class="btn" id="next">➡️ 下一题</button><button class="btn ghost small" id="again">🔁 再来一次</button>'
+      : (allFilled ? '<button class="btn" id="check">✅ 提交</button>' : '<button class="btn ghost" disabled>先选满所有空</button>');
     app.innerHTML =
       '<div class="topbar"><button class="back" id="bk">⬅️</button>' +
         '<div class="title">🧩 填空 ' + (view.cqi + 1) + '/' + view.cqs.length + '</div><div class="streak">✅' + view.cok + '</div></div>' +
