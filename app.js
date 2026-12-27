@@ -29,6 +29,15 @@
         try { data[k.slice(3)] = JSON.parse(localStorage.getItem(k)); } catch (e) { data[k.slice(3)] = localStorage.getItem(k); }
       }
     }
+    /* 压缩音频索引：索引值恒为 <md5(文本)>.mp3，32 位哈希可由文本现算，
+       导出只存文本键数组（省掉每条约 40B 的哈希+引号），导入时还原。
+       仅对「值全部是 md5.mp3 形态」的键生效，其他键原样导出。 */
+    if (data.audio_index && typeof data.audio_index === 'object') {
+      const keys = Object.keys(data.audio_index);
+      if (keys.length && keys.every(k => /^[0-9a-f]{32}\.mp3$/.test(data.audio_index[k]))) {
+        data.audio_index = keys; /* 压缩态：数组 */
+      }
+    }
     return { app: 'english-prep', version: 1, exported: new Date().toISOString(), data: data };
   }
   function importData(obj) {
@@ -37,7 +46,14 @@
     }
     let count = 0;
     Object.keys(obj.data).forEach(k => {
-      try { localStorage.setItem('ep_' + k, JSON.stringify(obj.data[k])); count++; } catch (e) {}
+      let v = obj.data[k];
+      /* 解压音频索引：导出时压缩成文本键数组，这里按 md5 规则还原 */
+      if (k === 'audio_index' && Array.isArray(v)) {
+        const full = {};
+        v.forEach(t => { full[t] = md5(t) + '.mp3'; });
+        v = full;
+      }
+      try { localStorage.setItem('ep_' + k, JSON.stringify(v)); count++; } catch (e) {}
     });
     return count;
   }
