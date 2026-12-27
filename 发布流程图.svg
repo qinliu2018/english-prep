@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="640" viewBox="0 0 860 640" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#5f6b7a"/>
+    </marker>
+  </defs>
+  <rect width="860" height="640" fill="#f7f9fc"/>
+  <text x="430" y="42" text-anchor="middle" font-size="22" font-weight="bold" fill="#1f2d3d">english-prep 发布流程（deploy.py 原子提交）</text>
+
+  <!-- 1 检查 -->
+  <rect x="300" y="70" width="260" height="52" rx="10" fill="#ffffff" stroke="#c3cbd6" stroke-width="1.5"/>
+  <text x="430" y="93" text-anchor="middle" font-size="14" fill="#1f2d3d">① 本地自检</text>
+  <text x="430" y="112" text-anchor="middle" font-size="12" fill="#5f6b7a">node --check ×3</text>
+  <line x1="430" y1="122" x2="430" y2="152" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- 2 dry-run -->
+  <rect x="300" y="154" width="260" height="52" rx="10" fill="#ffffff" stroke="#c3cbd6" stroke-width="1.5"/>
+  <text x="430" y="177" text-anchor="middle" font-size="14" fill="#1f2d3d">② python deploy.py --dry-run</text>
+  <text x="430" y="196" text-anchor="middle" font-size="12" fill="#5f6b7a">预览变更清单</text>
+  <line x1="430" y1="206" x2="430" y2="236" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- 3 判断 -->
+  <polygon points="430,238 560,282 430,326 300,282" fill="#fff6e5" stroke="#e8a33d" stroke-width="1.5"/>
+  <text x="430" y="278" text-anchor="middle" font-size="13" fill="#8a5a00">清单符合预期？</text>
+  <text x="430" y="296" text-anchor="middle" font-size="11" fill="#8a5a00">否 → 回①排查</text>
+  <line x1="560" y1="282" x2="640" y2="282" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="600" y="272" text-anchor="middle" font-size="11" fill="#5f6b7a">是</text>
+
+  <!-- 4 提交 -->
+  <rect x="640" y="256" width="190" height="52" rx="10" fill="#e8f4ff" stroke="#3d8fe8" stroke-width="1.5"/>
+  <text x="735" y="279" text-anchor="middle" font-size="14" fill="#0b4f9e">③ 正式提交</text>
+  <text x="735" y="298" text-anchor="middle" font-size="12" fill="#3d6fa8">deploy.py -m "说明"</text>
+
+  <!-- 分支：原子提交内部 -->
+  <line x1="735" y1="308" x2="735" y2="344" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="600" y="346" width="270" height="150" rx="10" fill="#ffffff" stroke="#c3cbd6" stroke-width="1.5"/>
+  <text x="735" y="370" text-anchor="middle" font-size="13" font-weight="bold" fill="#1f2d3d">一次 API 调用链（全成才算数）</text>
+  <text x="620" y="394" font-size="12" fill="#41506b">blob → tree（base_tree）→ commit</text>
+  <text x="620" y="414" font-size="12" fill="#41506b">→ PATCH refs/heads/main</text>
+  <text x="620" y="440" font-size="12" fill="#b03a2e">站点文件有变 → sw.js 缓存名 +1</text>
+  <text x="620" y="460" font-size="12" fill="#41506b">内容未变的文件 → 自动跳过</text>
+  <text x="620" y="480" font-size="12" fill="#41506b">REMOVED 清单 → 远端删除</text>
+
+  <!-- 5 验证 -->
+  <line x1="735" y1="496" x2="735" y2="532" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="560" y="534" width="350" height="76" rx="10" fill="#eafaf0" stroke="#3dbb7a" stroke-width="1.5"/>
+  <text x="735" y="558" text-anchor="middle" font-size="13" fill="#1c7a4b">④ 发布后验证（等 1~2 分钟）</text>
+  <text x="735" y="578" text-anchor="middle" font-size="12" fill="#2e8b5c">curl 线上 app.js 与本地 md5 比对</text>
+  <text x="735" y="596" text-anchor="middle" font-size="12" fill="#2e8b5c">浏览器硬刷新确认；平板重进即拉新</text>
+
+  <!-- 左侧：失败路径 -->
+  <rect x="40" y="256" width="220" height="120" rx="10" fill="#fdeaea" stroke="#d9534f" stroke-width="1.5"/>
+  <text x="150" y="282" text-anchor="middle" font-size="13" font-weight="bold" fill="#a02622">任一步失败</text>
+  <text x="150" y="304" text-anchor="middle" font-size="12" fill="#b03a2e">整体不生效</text>
+  <text x="150" y="324" text-anchor="middle" font-size="12" fill="#b03a2e">线上保持原状</text>
+  <text x="150" y="344" text-anchor="middle" font-size="12" fill="#b03a2e">修正后重新执行即可</text>
+  <line x1="300" y1="282" x2="262" y2="290" stroke="#d9534f" stroke-width="1.5" marker-end="url(#arr)" stroke-dasharray="4 3"/>
+  <text x="282" y="272" text-anchor="middle" font-size="11" fill="#d9534f">否</text>
+
+  <!-- 底部备注 -->
+  <text x="430" y="628" text-anchor="middle" font-size="11" fill="#8a97a8">纯文档变更（README/手册）不触发缓存名递增 —— 不影响页面内容，无需让平板重下缓存</text>
+</svg>
