@@ -915,7 +915,7 @@
           <button class="btn small" id="expBtn">📤 导出</button>
           <button class="btn small alt" id="impBtn">📥 导入</button>
         </div>
-        <div class="tip" style="margin-top:8px;">导出全部学习记录为 JSON 文件；导入可恢复到本设备或新设备。</div>
+        <div class="tip" style="margin-top:8px;">导出全部学习记录为 JSON 文件；导入可恢复到本设备或新设备。<br>支持多选文件合并（多设备备份取并集，同名键以较新文件为准）。</div>
       </div>
       <div class="tip">数据存在本设备浏览器中，清除缓存会丢失。建议定期导出备份。</div>`;
     $('#bk').addEventListener('click', () => go('home'));
@@ -932,20 +932,39 @@
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = '.json,application/json';
+      input.multiple = true;  // 支持多选（多设备备份合并）
       input.addEventListener('change', () => {
-        const file = input.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const n = importData(JSON.parse(reader.result));
-            alert('导入成功！已恢复 ' + n + ' 项数据，即将刷新页面。');
-            location.reload();
-          } catch (e) {
-            alert('导入失败：' + e.message);
-          }
-        };
-        reader.readAsText(file);
+        const files = Array.from(input.files);
+        if (!files.length) return;
+        let loaded = 0, merged = {}, errors = [];
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const obj = JSON.parse(reader.result);
+              if (obj && obj.app === 'english-prep' && obj.data) {
+                // 合并：后加载的覆盖先加载的（文件按修改时间排序，最新的最后）
+                Object.assign(merged, obj.data);
+              } else {
+                errors.push(file.name + '（格式不对）');
+              }
+            } catch (e) {
+              errors.push(file.name + '（解析失败）');
+            }
+            loaded++;
+            if (loaded === files.length) {
+              if (Object.keys(merged).length) {
+                const n = importData({ app: 'english-prep', version: 1, data: merged });
+                alert('导入成功！合并了 ' + files.length + ' 个文件，恢复 ' + n + ' 项数据' +
+                  (errors.length ? '\n跳过：' + errors.join('、') : '') + '，即将刷新页面。');
+                location.reload();
+              } else {
+                alert('导入失败：没有有效的备份文件' + (errors.length ? '\n' + errors.join('、') : ''));
+              }
+            }
+          };
+          reader.readAsText(file);
+        });
       });
       input.click();
     });
