@@ -749,9 +749,9 @@
         return '<div class="rateitem">' +
           '<span class="ren">' + en + emoji + '</span><span class="rzh">' + zh + '</span>' +
           '<div class="ratebtns" data-type="' + type + '" data-en="' + en + '" data-zh="' + zh + '">' +
-            '<button data-r="know"' + (sel === 'know' ? ' class="on"' : '') + '>会</button>' +
-            '<button data-r="unsure"' + (sel === 'unsure' ? ' class="on"' : '') + '>不确定</button>' +
-            '<button data-r="forget"' + (sel === 'forget' ? ' class="on"' : '') + '>忘记</button>' +
+            '<button data-r="know"' + (sel === 'know' ? ' class="on"' : '') + '>会 ✅</button>' +
+            '<button data-r="unsure"' + (sel === 'unsure' ? ' class="on"' : '') + '>不确定 🤔</button>' +
+            '<button data-r="forget"' + (sel === 'forget' ? ' class="on"' : '') + '>忘了 🔁</button>' +
           '</div></div>';
       }).join('') + '</div>';
   }
