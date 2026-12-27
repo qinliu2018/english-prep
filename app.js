@@ -43,6 +43,33 @@
   }
   const TTS_OK = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
 
+  /* ---------------- 音效（Web Audio 合成，无音频文件） ---------------- */
+  let AUDIO_CTX = null;
+  function audioCtx() {
+    if (!AUDIO_CTX) {
+      try { AUDIO_CTX = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+    }
+    if (AUDIO_CTX && AUDIO_CTX.state === 'suspended') AUDIO_CTX.resume();
+    return AUDIO_CTX;
+  }
+  function tone(freq, start, dur, type, vol) {
+    const ctx = audioCtx();
+    if (!ctx) return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0, ctx.currentTime + start);
+    g.gain.linearRampToValueAtTime(vol || 0.18, ctx.currentTime + start + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(ctx.currentTime + start);
+    o.stop(ctx.currentTime + start + dur + 0.05);
+  }
+  function sfxRight() { tone(523, 0, 0.12); tone(659, 0.09, 0.12); tone(784, 0.18, 0.22); }
+  function sfxWrong() { tone(330, 0, 0.16, 'triangle', 0.15); tone(220, 0.13, 0.26, 'triangle', 0.15); }
+  function sfxStar() { tone(880, 0, 0.1); tone(1175, 0.08, 0.16); }
+
   /* ---------------- 发音（浏览器自带 TTS，免费无音频文件） ---------------- */
   let VOICE = null;
   let ttsWarned = false;
@@ -649,9 +676,10 @@
       el.disabled = true;
       if (q.opts[k].en === q.w.en) el.classList.add('right');
     });
-    if (right) view.ok++;
+    if (right) { view.ok++; sfxRight(); }
     else {
       els[j].classList.add('wrong');
+      sfxWrong();
       speak(q.w.en, playRate()); // 把正确答案读一遍
       view.wr.push(q.w);
       addWrong(q.w);
@@ -670,6 +698,7 @@
     }
     logActivity('quiz');
     if (view.book !== 'wrong' && view.unit !== 'all') autoMarkHomework(view.book, view.unit, 'quiz');
+    if (stars >= 2) sfxStar(); // 及格以上给星星音效
     const wrs = view.wr || [];
     app.innerHTML = `
       <div class="card result">
@@ -911,9 +940,11 @@
     view.danswered = true;
     if (ok) {
       view.dok++; view.dright = true; view.dmsg = '拼对啦！';
+      sfxRight();
       try { speak('Great job!', 1); } catch (e) {}
     } else {
       view.dright = false; view.dmsg = '正确：' + cur.en;
+      sfxWrong();
       view.dwr.push(cur);
       addWrong(cur);
       speak(cur.en, playRate());
@@ -1002,11 +1033,12 @@
     const target = w.en.replace(/[^a-zA-Z]/g, '').toLowerCase();
     if (ans === target) {
       view.sok++; view.smsg = '拼对啦！';
+      sfxRight();
       try { speak('Great job!', 1); } catch (e) {}
       const tok = autoToken;
       setTimeout(() => { if (tok === autoToken) { view.si++; view.sslots = []; view.smsg = ''; renderSpellGame(); } }, 900);
     } else {
-      view.smsg = '再试试～'; speak(w.en, playRate());
+      view.smsg = '再试试～'; sfxWrong(); speak(w.en, playRate());
     }
     renderSpellGame();
   }
@@ -1174,7 +1206,13 @@
     $all('.hole').forEach(function (el) {
       el.addEventListener('click', function () { picks[+el.dataset.h] = null; renderCloze(); });
     });
-    const chk = $('#check'); if (chk) chk.addEventListener('click', function () { view.cchecked = true; renderCloze(); });
+    const chk = $('#check'); if (chk) chk.addEventListener('click', function () {
+      view.cchecked = true;
+      // 判定对错音效：所有空都选对 → 正确音，否则错误音
+      const allOk = q.holes.every(function (h) { return picks[h.k] === h.word; });
+      if (allOk) { view.cok++; sfxRight(); } else { sfxWrong(); }
+      renderCloze();
+    });
     const nx = $('#next'); if (nx) nx.addEventListener('click', function () { view.cqi++; view.cchecked = false; view.cpicks = null; renderCloze(); });
     const ag = $('#again'); if (ag) ag.addEventListener('click', function () { view.cchecked = false; view.cpicks = q.holes.map(function () { return null; }); renderCloze(); });
   }
