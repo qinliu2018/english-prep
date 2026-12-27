@@ -107,19 +107,173 @@
      命中则直接播放本地文件（离线可靠、发音稳定），未命中回退浏览器 TTS。 */
   let AUDIO_INDEX = null;
   let AUDIO_INDEX_LOADING = false;
+  let AUDIO_INDEX_FAILED = false; /* 索引加载失败（离线/网络），直接走 TTS */
   let CURRENT_AUDIO = null;
+  let PREVIEW_QUEUE = [];       // 索引加载完成后的待播队列（iOS 首次点击时索引未就绪）
+  let PREVIEW_IN_FLIGHT = false;
+  const _md5Cache = {};
+  /* 标准 MD5（内联 blueimp-md5 实现，与 gen_tts.py 的 hashlib.md5 输出一致）
+     用于索引未命中时按 MD5(文本).mp3 直接猜文件名（audio/ 目录里的文件就是 MD5 命名） */
+  function md5(str) {
+    if (_md5Cache[str]) return _md5Cache[str];
+    var out = md5impl(str);
+    _md5Cache[str] = out;
+    return out;
+  }
+  /* blueimp-md5 完整实现（MIT License，逐行照抄算法） */
+  function md5impl(string) {
+    function safeAdd(x, y) {
+      var lsw = (x & 0xffff) + (y & 0xffff);
+      var msw = (x >> 16) + (y >> 16) + (lsw >> 16);
+      return (msw << 16) | (lsw & 0xffff);
+    }
+    function bitRotateLeft(num, cnt) { return (num << cnt) | (num >>> (32 - cnt)); }
+    function md5cmn(q, a, b, x, s, t) {
+      return safeAdd(bitRotateLeft(safeAdd(safeAdd(a, q), safeAdd(x, t)), s), b);
+    }
+    function md5ff(a, b, c, d, x, s, t) { return md5cmn((b & c) | (~b & d), a, b, x, s, t); }
+    function md5gg(a, b, c, d, x, s, t) { return md5cmn((b & d) | (c & ~d), a, b, x, s, t); }
+    function md5hh(a, b, c, d, x, s, t) { return md5cmn(b ^ c ^ d, a, b, x, s, t); }
+    function md5ii(a, b, c, d, x, s, t) { return md5cmn(c ^ (b | ~d), a, b, x, s, t); }
+    function binlMD5(x, len) {
+      x[len >> 5] |= 0x80 << (len % 32);
+      x[(((len + 64) >>> 9) << 4) + 14] = len;
+      var i, olda, oldb, oldc, oldd;
+      var a = 1732584193, b = -271733879, c = -1732584194, d = 271733878;
+      for (i = 0; i < x.length; i += 16) {
+        olda = a; oldb = b; oldc = c; oldd = d;
+        a = md5ff(a, b, c, d, x[i], 7, -680876936);
+        d = md5ff(d, a, b, c, x[i + 1], 12, -389564586);
+        c = md5ff(c, d, a, b, x[i + 2], 17, 606105819);
+        b = md5ff(b, c, d, a, x[i + 3], 22, -1044525330);
+        a = md5ff(a, b, c, d, x[i + 4], 7, -176418897);
+        d = md5ff(d, a, b, c, x[i + 5], 12, 1200080426);
+        c = md5ff(c, d, a, b, x[i + 6], 17, -1473231341);
+        b = md5ff(b, c, d, a, x[i + 7], 22, -45705983);
+        a = md5ff(a, b, c, d, x[i + 8], 7, 1770035416);
+        d = md5ff(d, a, b, c, x[i + 9], 12, -1958414417);
+        c = md5ff(c, d, a, b, x[i + 10], 17, -42063);
+        b = md5ff(b, c, d, a, x[i + 11], 22, -1990404162);
+        a = md5ff(a, b, c, d, x[i + 12], 7, 1804603682);
+        d = md5ff(d, a, b, c, x[i + 13], 12, -40341101);
+        c = md5ff(c, d, a, b, x[i + 14], 17, -1502002290);
+        b = md5ff(b, c, d, a, x[i + 15], 22, 1236535329);
+        a = md5gg(a, b, c, d, x[i + 1], 5, -165796510);
+        d = md5gg(d, a, b, c, x[i + 6], 9, -1069501632);
+        c = md5gg(c, d, a, b, x[i + 11], 14, 643717713);
+        b = md5gg(b, c, d, a, x[i], 20, -373897302);
+        a = md5gg(a, b, c, d, x[i + 5], 5, -701558691);
+        d = md5gg(d, a, b, c, x[i + 10], 9, 38016083);
+        c = md5gg(c, d, a, b, x[i + 15], 14, -660478335);
+        b = md5gg(b, c, d, a, x[i + 4], 20, -405537848);
+        a = md5gg(a, b, c, d, x[i + 9], 5, 568446438);
+        d = md5gg(d, a, b, c, x[i + 14], 9, -1019803690);
+        c = md5gg(c, d, a, b, x[i + 3], 14, -187363961);
+        b = md5gg(b, c, d, a, x[i + 8], 20, 1163531501);
+        a = md5gg(a, b, c, d, x[i + 13], 5, -1444681467);
+        d = md5gg(d, a, b, c, x[i + 2], 9, -51403784);
+        c = md5gg(c, d, a, b, x[i + 7], 14, 1735328473);
+        b = md5gg(b, c, d, a, x[i + 12], 20, -1926607734);
+        a = md5hh(a, b, c, d, x[i + 5], 4, -378558);
+        d = md5hh(d, a, b, c, x[i + 8], 11, -2022574463);
+        c = md5hh(c, d, a, b, x[i + 11], 16, 1839030562);
+        b = md5hh(b, c, d, a, x[i + 14], 23, -35309556);
+        a = md5hh(a, b, c, d, x[i + 1], 4, -1530992060);
+        d = md5hh(d, a, b, c, x[i + 4], 11, 1272893353);
+        c = md5hh(c, d, a, b, x[i + 7], 16, -155497632);
+        b = md5hh(b, c, d, a, x[i + 10], 23, -1094730640);
+        a = md5hh(a, b, c, d, x[i + 13], 4, 681279174);
+        d = md5hh(d, a, b, c, x[i], 11, -358537222);
+        c = md5hh(c, d, a, b, x[i + 3], 16, -722521979);
+        b = md5hh(b, c, d, a, x[i + 6], 23, 76029189);
+        a = md5hh(a, b, c, d, x[i + 9], 4, -640364487);
+        d = md5hh(d, a, b, c, x[i + 12], 11, -421815835);
+        c = md5hh(c, d, a, b, x[i + 15], 16, 530742520);
+        b = md5hh(b, c, d, a, x[i + 2], 23, -995338651);
+        a = md5ii(a, b, c, d, x[i], 6, -198630844);
+        d = md5ii(d, a, b, c, x[i + 7], 10, 1126891415);
+        c = md5ii(c, d, a, b, x[i + 14], 15, -1416354905);
+        b = md5ii(b, c, d, a, x[i + 5], 21, -57434055);
+        a = md5ii(a, b, c, d, x[i + 12], 6, 1700485571);
+        d = md5ii(d, a, b, c, x[i + 3], 10, -1894986606);
+        c = md5ii(c, d, a, b, x[i + 10], 15, -1051523);
+        b = md5ii(b, c, d, a, x[i + 1], 21, -2054922799);
+        a = md5ii(a, b, c, d, x[i + 8], 6, 1873313359);
+        d = md5ii(d, a, b, c, x[i + 15], 10, -30611744);
+        c = md5ii(c, d, a, b, x[i + 6], 15, -1560198380);
+        b = md5ii(b, c, d, a, x[i + 13], 21, 1309151649);
+        a = md5ii(a, b, c, d, x[i + 4], 6, -145523070);
+        d = md5ii(d, a, b, c, x[i + 11], 10, -1120210379);
+        c = md5ii(c, d, a, b, x[i + 2], 15, 718787259);
+        b = md5ii(b, c, d, a, x[i + 9], 21, -343485551);
+        a = safeAdd(a, olda); b = safeAdd(b, oldb); c = safeAdd(c, oldc); d = safeAdd(d, oldd);
+      }
+      return [a, b, c, d];
+    }
+    function binl2rstr(input) {
+      var i, output = '';
+      var length32 = input.length * 32;
+      for (i = 0; i < length32; i += 8) {
+        output += String.fromCharCode((input[i >> 5] >>> (i % 32)) & 0xff);
+      }
+      return output;
+    }
+    function rstr2binl(input) {
+      var i, output = [];
+      output[(input.length >> 2) - 1] = undefined;
+      for (i = 0; i < output.length; i += 1) output[i] = 0;
+      var length8 = input.length * 8;
+      for (i = 0; i < length8; i += 8) {
+        output[i >> 5] |= (input.charCodeAt(i / 8) & 0xff) << (i % 32);
+      }
+      return output;
+    }
+    function rstrMD5(s) { return binl2rstr(binlMD5(rstr2binl(s), s.length * 8)); }
+    function rstr2hex(input) {
+      var hexTab = '0123456789abcdef', output = '', x, i;
+      for (i = 0; i < input.length; i += 1) {
+        x = input.charCodeAt(i);
+        output += hexTab.charAt((x >>> 4) & 0x0f) + hexTab.charAt(x & 0x0f);
+      }
+      return output;
+    }
+    function str2rstrUTF8(input) { return unescape(encodeURIComponent(input)); }
+    function hexMD5(s) { return rstr2hex(rstrMD5(str2rstrUTF8(s))); }
+    return hexMD5(string);
+  }
   function loadAudioIndex() {
     if (AUDIO_INDEX || AUDIO_INDEX_LOADING) return;
     AUDIO_INDEX_LOADING = true;
     fetch('audio/index.json', { cache: 'no-cache' })
       .then(r => (r.ok ? r.json() : null))
-      .then(j => { AUDIO_INDEX = j || {}; AUDIO_INDEX_LOADING = false; })
-      .catch(() => { AUDIO_INDEX = {}; AUDIO_INDEX_LOADING = false; });
+      .then(j => {
+        AUDIO_INDEX = j || {};
+        AUDIO_INDEX_LOADING = false;
+        flushPreviewQueue();
+      })
+      .catch(() => {
+        /* 索引加载失败（离线/网络问题）：标记为不可用，之后直接走 TTS，
+           避免每次点击都盲猜 MD5 文件名再 404 */
+        AUDIO_INDEX = null;
+        AUDIO_INDEX_FAILED = true;
+        AUDIO_INDEX_LOADING = false;
+        /* 排队的音频改走 TTS */
+        while (PREVIEW_QUEUE.length) {
+          var item = PREVIEW_QUEUE.shift();
+          try { speak(item.text, item.rate); } catch (e) {}
+        }
+      });
   }
+  const _probeCache = {}; /* 文件探测结果：true=存在 / false=404 / null=探测中 */
   function audioFileFor(text) {
     if (!AUDIO_INDEX) return null;
-    const fn = AUDIO_INDEX[text];
-    return fn ? 'audio/' + fn : null;
+    var fn = AUDIO_INDEX[text];
+    if (fn) return 'audio/' + fn;
+    /* 索引未命中的兜底：MD5(文本).mp3（与 gen_tts.py 命名一致） */
+    fn = md5(text) + '.mp3';
+    var src = 'audio/' + fn;
+    if (_probeCache[src] === false) return null; /* 已确认不存在，走 TTS */
+    return src;
   }
   function stopAudio() {
     if (CURRENT_AUDIO) {
@@ -127,22 +281,53 @@
       CURRENT_AUDIO = null;
     }
   }
+  /* 索引加载完成后，播放排队的音频（iOS 首次点击时索引未就绪的场景） */
+  function flushPreviewQueue() {
+    if (PREVIEW_IN_FLIGHT || !PREVIEW_QUEUE.length) return;
+    PREVIEW_IN_FLIGHT = true;
+    (function step() {
+      if (!PREVIEW_QUEUE.length) { PREVIEW_IN_FLIGHT = false; return; }
+      var item = PREVIEW_QUEUE.shift();
+      if (playPreAudio(item.text, item.rate)) { setTimeout(step, 60); }
+      else { PREVIEW_IN_FLIGHT = false; }
+    })();
+  }
   /* 返回 true 表示已用预生成音频播放（调用方无需再走 TTS） */
   function playPreAudio(text, rate) {
+    if (AUDIO_INDEX_FAILED) return false; /* 索引加载失败，直接走 TTS */
+    if (!AUDIO_INDEX) {
+      /* 索引还没加载完：排队，等加载完成后自动播放（iOS 首次点击场景） */
+      loadAudioIndex();
+      PREVIEW_QUEUE.push({ text: text, rate: rate });
+      flushPreviewQueue();
+      return true; /* 已排队，不再走 TTS 回退（TTS 在 iOS 上经常静默失败） */
+    }
     const src = audioFileFor(text);
     if (!src) return false;
-    loadAudioIndex(); // 首次调用时异步拉索引，本次未命中走 TTS，下次命中
+    /* 先探测文件是否存在（HEAD），避免 404 静默失败；已缓存结果不重复探测 */
+    const cacheKey = src;
+    if (_probeCache[cacheKey] === false) return false;
+    if (_probeCache[cacheKey] === undefined) {
+      _probeCache[cacheKey] = null; /* 探测中 */
+      fetch(src, { method: 'HEAD', cache: 'force-cache' })
+        .then(r => { _probeCache[cacheKey] = r.ok; })
+        .catch(() => { _probeCache[cacheKey] = false; });
+      /* 本次先按存在处理（乐观播放）；如果实际 404，error 事件会标记并回退 */
+    }
     try {
       stopAudio();
       if (TTS_OK) speechSynthesis.cancel();
       const a = new Audio(src);
       a.playbackRate = rate || 1;
+      a.addEventListener('error', () => {
+        _probeCache[cacheKey] = false; /* 标记不存在，下次直接走 TTS */
+      });
       CURRENT_AUDIO = a;
       const p = a.play();
       if (p && p.catch) p.catch((err) => {
-        // iOS 首次播放可能被拦截，回退到 TTS
-        console.warn('Audio playback blocked, falling back to TTS:', err);
-        speak(text, rate);
+        /* iOS 首次播放可能被拦截：提示用户再点一次 */
+        console.warn('Audio playback blocked:', err);
+        ttsWarn('音频被浏览器拦截，请再点一次 🔊，或检查 Safari 设置。');
       });
       return true;
     } catch (e) { return false; }
