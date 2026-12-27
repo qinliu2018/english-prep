@@ -28,6 +28,11 @@ jobs:
           node --check data.js
           node --check sw.js
 
+      - name: Unit tests (node)
+        run: |
+          node test/test_store_quota.js
+          node test/test_sw_lru.js
+
       - name: Audio integrity check
         run: python test/check_audio.py
 
