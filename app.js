@@ -921,7 +921,7 @@
       <div class="row">
         <button class="round" id="prev" ${i === 0 ? 'disabled' : ''}>⬅️</button>
         <button class="btn" id="say">🔊 听</button>
-        <button class="btn${slowMode ? ' alt' : ' ghost'}" id="slow">${slowMode ? '🐢 慢速中' : '🐢 慢速'}</button>
+        <button class="btn${slowMode ? ' alt' : ' ghost'}" id="slow">${slowMode ? '🐢 稍慢中' : '🐢 稍慢'}</button>
         <button class="round" id="next" ${i === ws.length - 1 ? 'disabled' : ''}>➡️</button>
       </div>
       <button class="btn ghost big" id="auto">▶️ 从这张卡连播</button>`;
@@ -963,7 +963,7 @@
     $('#tabbody').innerHTML = `
       <div class="row between">
         <button class="btn small ${showZh ? 'alt' : 'ghost'}" id="zhBtn">🇨🇳 中文：${showZh ? '显示中' : '已隐藏'}</button>
-        <button class="btn small ${slowMode ? 'alt' : 'ghost'}" id="slowBtn">${slowMode ? '🐢 慢速' : '🐇 正常'}</button>
+        <button class="btn small ${slowMode ? 'alt' : 'ghost'}" id="slowBtn">${slowMode ? '🐢 稍慢' : '🐇 正常'}</button>
       </div>
       <div class="slist">${ss.map((s, i) => `
         <div class="card sent" data-i="${i}">
