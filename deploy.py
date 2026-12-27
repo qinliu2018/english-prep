@@ -29,7 +29,8 @@ BRANCH = 'main'
 # 需要发布的文件（网页运行所需 + 说明文档）
 FILES = ['index.html', 'app.js', 'data.js', 'sw.js', 'manifest.json', 'README.md',
          '发布操作手册.md', '发布流程图.svg',
-         'icon-180.png', 'icon-192.png', 'icon-512.png']
+         'icon-180.png', 'icon-192.png', 'icon-512.png',
+         'audio/index.json']   # 音频索引：内容变更需随站点发布（MP3 用 git push 发布）
 # 需要从远端删除的历史遗留文件（本地已不在发布清单里）
 REMOVED = ['vocab.js']
 # 影响页面内容的文件（变化时递增 SW 缓存名）
