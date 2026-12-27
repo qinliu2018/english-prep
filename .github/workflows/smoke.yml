@@ -28,6 +28,9 @@ jobs:
           node --check data.js
           node --check sw.js
 
+      - name: Audio integrity check
+        run: python test/check_audio.py
+
       - name: Start local server
         run: |
           python -m http.server 8899 --bind 127.0.0.1 &

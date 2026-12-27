@@ -858,6 +858,7 @@
       <div class="card wordcard" id="wcard">
         <div class="emoji">${esc(w.emoji || '🔤')}</div>
         <div class="wen">${esc(w.en)}</div>
+        ${w.ph ? `<div class="wph">${esc(w.ph)}</div>` : ''}
         <div class="wzh">${esc(w.zh)}</div>
         ${w.ex ? `<div class="wex"><button class="mini" id="exBtn">🔊 ${esc(w.ex)}</button></div>` : ''}
         <div class="counter">${i + 1} / ${ws.length} · 点卡片听发音</div>
