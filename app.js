@@ -16,9 +16,41 @@
     }
     return a;
   };
+  let STORE_QUOTA_WARNED = false;
   const store = {
     get(k, d) { try { const v = localStorage.getItem('ep_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem('ep_' + k, JSON.stringify(v)); } catch (e) {} }
+    set(k, v) {
+      const key = 'ep_' + k;
+      const val = JSON.stringify(v);
+      try {
+        localStorage.setItem(key, val);
+        STORE_QUOTA_WARNED = false; /* 写入成功，撤销之前的配额告警标记 */
+        return true;
+      } catch (e) {
+        /* 配额溢出（QuotaExceededError）或隐私模式下写入被拒。
+           学习数据（错题本、复习记录、打卡）可能悄悄丢失，必须让用户知道。
+           处理：① 尝试删掉体积最大的可再生键（音频索引副本）腾空间重试一次；
+           ② 仍失败则弹出一次性提示，引导用户导出备份。 */
+        if (e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22)) {
+          if (!store._triedRecover) {
+            store._triedRecover = true;
+            /* 音频索引副本可再生（联网即重新拉取），删掉它腾空间 */
+            try { localStorage.removeItem('ep_audio_index'); } catch (e2) {}
+            try {
+              localStorage.setItem(key, val);
+              STORE_QUOTA_WARNED = false;
+              store._triedRecover = false;
+              return true;
+            } catch (e3) { /* 继续走提示 */ }
+          }
+          if (!STORE_QUOTA_WARNED) {
+            STORE_QUOTA_WARNED = true;
+            ttsWarn('⚠️ 存储空间不足，学习数据可能无法保存。请到「报告」页导出备份，或清理浏览器缓存后重试。');
+          }
+        }
+        return false;
+      }
+    }
   };
   /* 学习数据导出/导入：遍历所有 ep_ 前缀键，防清缓存丢数据 */
   function exportData() {
