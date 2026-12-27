@@ -75,7 +75,9 @@
   let ttsWarned = false;
   function ttsWarn(msg) {
     if (ttsWarned) return;
-    ttsWarned = true;
+    /* 同一提示 8 秒内不重复（防连点刷屏）；跨条消息/隔久了允许再提示 */
+    if (ttsWarned === msg) return;
+    ttsWarned = msg;
     let el = document.getElementById('ep_tts_tip');
     if (!el) {
       el = document.createElement('div');
@@ -86,7 +88,7 @@
     el.textContent = msg;
     setTimeout(() => {
       if (el.parentNode) el.parentNode.removeChild(el);
-      ttsWarned = false;
+      if (ttsWarned === msg) ttsWarned = false;
     }, 8000);
   }
   function pickVoice() {
@@ -325,7 +327,10 @@
       CURRENT_AUDIO = a;
       const p = a.play();
       if (p && p.catch) p.catch((err) => {
-        /* iOS 首次播放可能被拦截：提示用户再点一次 */
+        /* play() 被拒 = 浏览器拦截（音频未解锁/被系统打断）。
+           play() 被拒是异步事件，已脱离用户手势上下文，直接重播大概率
+           还是被拒——所以这里不盲目重试，而是明确告诉用户再点一次。
+           预防上：speak() 入口已先调 unlockAudioNow()，正常不会走到这。 */
         console.warn('Audio playback blocked:', err);
         ttsWarn('音频被浏览器拦截，请再点一次 🔊，或检查 Safari 设置。');
       });
@@ -333,6 +338,11 @@
     } catch (e) { return false; }
   }
   function speak(text, rate) {
+    /* 每次点 🔊 都先补一次解锁：iOS Safari 的音频放行是「一次性」的——
+       锁屏/切后台/系统打断都可能重新上锁；页面从缓存恢复时 once 监听器
+       也可能失效。所以不设 once、不设已解锁标志，点一次解锁一次，
+       代价只是一个静音 audio 对象，零感知。 */
+    unlockAudioNow();
     // 优先预生成 MP3；未命中回退浏览器 TTS
     if (playPreAudio(text, rate)) return;
     if (!TTS_OK) {
@@ -367,13 +377,21 @@
           ttsWarn(map[code] || '朗读失败（' + code + '）：检查设备音量、静音键和系统英文语音包。');
         };
         speechSynthesis.speak(u);
-        // Chrome 长时间运行后 TTS 引擎可能卡在「排队不出声」，超时后自愈重试一次
+        /* 自愈重试：TTS 引擎可能卡在「排队不出声」，或首次播放被拦截
+           （iOS 上不报错、纯静默）。超时未出声 → 先补救：
+           - 还在排队（pending）：cancel + resume 清队列重讲（Chrome 卡顿场景）
+           - 彻底没启动（静默失败）：补解锁后重讲一次（iOS 拦截场景）
+           上限 1 次自动重试，防死循环；仍失败则 onerror/ttsWarn 兜底。 */
         if (!retry) setTimeout(() => {
-          if (!started && (speechSynthesis.speaking || speechSynthesis.pending)) {
+          if (started) return;
+          const busy = speechSynthesis.speaking || speechSynthesis.pending;
+          if (busy) {
             speechSynthesis.cancel();
             try { speechSynthesis.resume(); } catch (e) {}
-            doSpeak(true);
+          } else {
+            unlockAudioNow();
           }
+          doSpeak(true);
         }, 1200);
       } catch (e) { ttsWarn('语音启动异常，请刷新页面或换浏览器再试。'); }
     };
@@ -388,13 +406,13 @@
       }
     } catch (e) { ttsWarn('语音引擎不可用，请换浏览器打开。'); }
   }
-  /* iOS 需要在用户手势里先"解锁"一次音频（TTS + Audio 元素）
-     iOS Safari 限制：所有音频 API 必须在用户手势的同一事件循环里首次调用，
-     否则后续播放会被静默拦截。所以这里同时解锁 speechSynthesis 和 Audio。 */
-  let AUDIO_UNLOOCKED = false;
-  document.addEventListener('pointerdown', () => {
-    if (AUDIO_UNLOOCKED) return;
-    AUDIO_UNLOOCKED = true;
+  /* iOS Safari 音频解锁：所有音频 API（speechSynthesis / HTMLAudio /
+     AudioContext）必须在用户手势的同一事件循环里调用，否则静默拦截。
+     解锁是「一次性」的——锁屏、切后台、系统打断都可能重新上锁，
+     所以不设 once / 不设已解锁标志：每次点 🔊 都重新解锁一遍
+     （speak 入口 + 页面级 pointerdown 都会调），
+     静音片段极短，代价可忽略，彻底杜绝静默失败。 */
+  function unlockAudioNow() {
     // 1. 解锁 speechSynthesis
     if (TTS_OK) {
       try { const u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
@@ -403,14 +421,16 @@
     try {
       const a = new Audio();
       a.volume = 0;
-      // 播放一个极短的静音片段（1 像素 GIF 的 data URI，兼容所有浏览器）
+      // 播放一个极短的静音片段（WAV data URI，兼容所有浏览器）
       a.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAAA';
       const p = a.play();
       if (p && p.catch) p.catch(() => {});
     } catch (e) {}
     // 3. 解锁 Web AudioContext（音效用这个）
     try { const ctx = audioCtx(); if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) {}
-  }, { once: true, capture: true });
+  }
+  /* 页面级兜底：任何首次触摸/点击都尝试解锁（capture 阶段，先于业务逻辑） */
+  document.addEventListener('pointerdown', unlockAudioNow, { capture: true });
 
   /* ---------------- 打卡（连续学习天数） ---------------- */
   const dayKey = off => {
