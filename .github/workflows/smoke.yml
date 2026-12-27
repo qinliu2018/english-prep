@@ -32,6 +32,7 @@ jobs:
         run: |
           node test/test_store_quota.js
           node test/test_sw_lru.js
+          node test/test_audio_index_version.js
 
       - name: Audio integrity check
         run: python test/check_audio.py

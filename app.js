@@ -63,11 +63,16 @@
     }
     /* 压缩音频索引：索引值恒为 <md5(文本)>.mp3，32 位哈希可由文本现算，
        导出只存文本键数组（省掉每条约 40B 的哈希+引号），导入时还原。
-       仅对「值全部是 md5.mp3 形态」的键生效，其他键原样导出。 */
-    if (data.audio_index && typeof data.audio_index === 'object') {
-      const keys = Object.keys(data.audio_index);
-      if (keys.length && keys.every(k => /^[0-9a-f]{32}\.mp3$/.test(data.audio_index[k]))) {
-        data.audio_index = keys; /* 压缩态：数组 */
+       仅对「值全部是 md5.mp3 形态」的键生效，其他键原样导出。
+       副本可能是 { v, data } 版本包装或纯对象/数组，统一取出 data 部分处理。 */
+    if (data.audio_index) {
+      var raw = data.audio_index;
+      var idx = (raw && typeof raw === 'object' && raw.data) ? raw.data : raw;
+      if (idx && typeof idx === 'object' && !Array.isArray(idx)) {
+        const keys = Object.keys(idx);
+        if (keys.length && keys.every(k => /^[0-9a-f]{32}\.mp3$/.test(idx[k]))) {
+          data.audio_index = keys; /* 压缩态：数组 */
+        }
       }
     }
     return { app: 'english-prep', version: 1, exported: new Date().toISOString(), data: data };
@@ -79,11 +84,20 @@
     let count = 0;
     Object.keys(obj.data).forEach(k => {
       let v = obj.data[k];
-      /* 解压音频索引：导出时压缩成文本键数组，这里按 md5 规则还原 */
-      if (k === 'audio_index' && Array.isArray(v)) {
-        const full = {};
-        v.forEach(t => { full[t] = md5(t) + '.mp3'; });
-        v = full;
+      /* 解压音频索引：导出时压缩成文本键数组，这里按 md5 规则还原。
+         还原后统一包装成 { v: 当前版本, data }，与 loadAudioIndex 的校验一致，
+         避免导入的旧副本因无版本号被当作过期作废。 */
+      if (k === 'audio_index') {
+        let idx;
+        if (Array.isArray(v)) {
+          idx = {};
+          v.forEach(t => { idx[t] = md5(t) + '.mp3'; });
+        } else if (v && typeof v === 'object' && v.data) {
+          idx = v.data; /* 已是版本包装 */
+        } else {
+          idx = v; /* 纯对象旧格式 */
+        }
+        v = { v: AUDIO_INDEX_VERSION, data: idx };
       }
       try { localStorage.setItem('ep_' + k, JSON.stringify(v)); count++; } catch (e) {}
     });
@@ -291,18 +305,27 @@
     function hexMD5(s) { return rstr2hex(rstrMD5(str2rstrUTF8(s))); }
     return hexMD5(string);
   }
+  /* 音频索引副本版本号：索引内容更新（如补生成例句/句子音频）后必须 +1，
+     否则旧副本一直命中、新增音频永远用不上（曾导致例句补齐后旧缓存仍无声）。
+     规则：副本带版本号且与当前一致才可用；旧版/无版本一律作废重拉。 */
+  const AUDIO_INDEX_VERSION = 2;
   function loadAudioIndex() {
     if (AUDIO_INDEX || AUDIO_INDEX_LOADING) return;
     AUDIO_INDEX_LOADING = true;
     /* ① 先读 localStorage 副本（0 延迟）：索引内容极少变化，上次成功加载
-       后已存一份。有副本立即用它解锁播放，不再等网络。 */
+       后已存一份。有副本立即用它解锁播放，不再等网络。
+       副本必须是 { v: 版本号, data: {...} } 结构且版本匹配才可用。 */
     try {
       var cached = store.get('audio_index', null);
-      if (cached && typeof cached === 'object' && Object.keys(cached).length) {
-        AUDIO_INDEX = cached;
+      if (cached && typeof cached === 'object' && cached.v === AUDIO_INDEX_VERSION &&
+          cached.data && typeof cached.data === 'object' && Object.keys(cached.data).length) {
+        AUDIO_INDEX = cached.data;
         AUDIO_INDEX_FAILED = false; /* 副本可用，撤销此前的失败标记 */
         AUDIO_INDEX_LOADING = false;
         flushPreviewQueue();
+      } else if (cached) {
+        /* 旧版/无版本副本：作废，强制走网络拉最新（避免旧索引缺音频） */
+        try { store.set('audio_index', null); } catch (e2) {}
       }
     } catch (e) {}
     /* ② 网络拉最新索引：成功则覆盖内存 + 更新本地副本（下次秒开）；
@@ -313,7 +336,7 @@
         if (j && typeof j === 'object' && Object.keys(j).length) {
           AUDIO_INDEX = j;
           AUDIO_INDEX_LOADING = false;
-          try { store.set('audio_index', j); } catch (e) {}
+          try { store.set('audio_index', { v: AUDIO_INDEX_VERSION, data: j }); } catch (e) {}
           flushPreviewQueue();
         } else if (!AUDIO_INDEX) {
           AUDIO_INDEX_FAILED = true; /* 网络失败且无本地副本 → 走 TTS */
