@@ -1,0 +1,38 @@
+name: Smoke Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Playwright
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Syntax check (node)
+        run: |
+          node --check app.js
+          node --check data.js
+          node --check sw.js
+
+      - name: Start local server
+        run: |
+          python -m http.server 8899 --bind 127.0.0.1 &
+          sleep 2
+          curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8899/index.html | grep -q 200
+
+      - name: Run smoke test
+        run: python test/smoke.py http://127.0.0.1:8899/index.html
