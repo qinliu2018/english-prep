@@ -20,6 +20,27 @@
     get(k, d) { try { const v = localStorage.getItem('ep_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('ep_' + k, JSON.stringify(v)); } catch (e) {} }
   };
+  /* 学习数据导出/导入：遍历所有 ep_ 前缀键，防清缓存丢数据 */
+  function exportData() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf('ep_') === 0) {
+        try { data[k.slice(3)] = JSON.parse(localStorage.getItem(k)); } catch (e) { data[k.slice(3)] = localStorage.getItem(k); }
+      }
+    }
+    return { app: 'english-prep', version: 1, exported: new Date().toISOString(), data: data };
+  }
+  function importData(obj) {
+    if (!obj || obj.app !== 'english-prep' || !obj.data || typeof obj.data !== 'object') {
+      throw new Error('文件格式不正确（需要 english-prep 导出的 JSON）');
+    }
+    let count = 0;
+    Object.keys(obj.data).forEach(k => {
+      try { localStorage.setItem('ep_' + k, JSON.stringify(obj.data[k])); count++; } catch (e) {}
+    });
+    return count;
+  }
   const TTS_OK = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
 
   /* ---------------- 发音（浏览器自带 TTS，免费无音频文件） ---------------- */
@@ -474,7 +495,9 @@
   let slowMode = store.get('slow', false); // 慢速模式：全局记忆，下次打开仍然生效
   const playRate = () => slowMode ? 0.5 : 0.9;
   function renderSents() {
-    const ss = book(view.book).units[view.unit].sentences || [];
+    const u = book(view.book).units[view.unit];
+    const ss = u.sentences || [];
+    const ps = u.phrases || [];
     $('#tabbody').innerHTML = `
       <div class="row between">
         <button class="btn small ${showZh ? 'alt' : 'ghost'}" id="zhBtn">🇨🇳 中文：${showZh ? '显示中' : '已隐藏'}</button>
@@ -487,15 +510,28 @@
         </div>`).join('')}
       </div>
       <button class="btn big" id="follow">🎙 跟读模式</button>
-      <div class="tip">点句子单独听 · 跟读模式：播放一句 → 停 5 秒等你读 → 自动下一句</div>`;
+      <div class="tip">点句子单独听 · 跟读模式：播放一句 → 停 5 秒等你读 → 自动下一句</div>
+      ${ps.length ? `
+      <div class="section-title">📌 重点短语</div>
+      <div class="slist">${ps.map((p, i) => `
+        <div class="card sent" data-p="${i}">
+          <div class="sen">${esc(p.en)}${showZh ? `<span class="szh">${esc(p.zh)}</span>` : ''}</div>
+          <button class="mini" data-pp="${i}">🔊</button>
+        </div>`).join('')}
+      </div>` : ''}`;
     const rate = playRate();
     $('#zhBtn').addEventListener('click', () => { showZh = !showZh; renderSents(); });
     $('#slowBtn').addEventListener('click', () => { slowMode = !slowMode; store.set('slow', slowMode); renderSents(); });
     $all('[data-play]', $('#tabbody')).forEach(el => el.addEventListener('click', e => {
       e.stopPropagation(); speak(ss[+el.dataset.play].en, rate);
     }));
-    $all('.sent', $('#tabbody')).forEach(el => el.addEventListener('click', () =>
+    $all('.sent[data-i]', $('#tabbody')).forEach(el => el.addEventListener('click', () =>
       speak(ss[+el.dataset.i].en, rate)));
+    $all('[data-pp]', $('#tabbody')).forEach(el => el.addEventListener('click', e => {
+      e.stopPropagation(); speak(ps[+el.dataset.pp].en, rate);
+    }));
+    $all('.sent[data-p]', $('#tabbody')).forEach(el => el.addEventListener('click', () =>
+      speak(ps[+el.dataset.p].en, rate)));
     $('#follow').addEventListener('click', () => {
       if (following) { stopAuto(); renderSents(); return; }
       following = true;
@@ -768,9 +804,46 @@
           `).join('')}</div>
         </div>
       ` : ''}
-      <div class="tip">数据存在本设备浏览器中，清除缓存会丢失。</div>`;
+      <div class="card" style="padding:14px 16px;">
+        <div style="font-size:14px;font-weight:700;color:#555;margin-bottom:10px;">💾 数据备份</div>
+        <div class="row" style="margin:0;">
+          <button class="btn small" id="expBtn">📤 导出</button>
+          <button class="btn small alt" id="impBtn">📥 导入</button>
+        </div>
+        <div class="tip" style="margin-top:8px;">导出全部学习记录为 JSON 文件；导入可恢复到本设备或新设备。</div>
+      </div>
+      <div class="tip">数据存在本设备浏览器中，清除缓存会丢失。建议定期导出备份。</div>`;
     $('#bk').addEventListener('click', () => go('home'));
     $all('[data-en]').forEach(el => el.addEventListener('click', () => speak(el.dataset.en, playRate())));
+    $('#expBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(exportData(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'english-prep-backup-' + dayKey(0) + '.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    $('#impBtn').addEventListener('click', () => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json,application/json';
+      input.addEventListener('change', () => {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const n = importData(JSON.parse(reader.result));
+            alert('导入成功！已恢复 ' + n + ' 项数据，即将刷新页面。');
+            location.reload();
+          } catch (e) {
+            alert('导入失败：' + e.message);
+          }
+        };
+        reader.readAsText(file);
+      });
+      input.click();
+    });
   }
 
   /* ---------------- 听写模式 ---------------- */

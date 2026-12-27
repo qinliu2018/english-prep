@@ -62,12 +62,14 @@ const BOOKS = [
           { en: "Class: Good afternoon, Miss Li.", zh: "同学们：下午好，李老师。" },
           { en: "Class: Goodbye, Miss Li.", zh: "同学们：再见，李老师。" },
           { en: "Miss Li: Bye!", zh: "李老师：再见！" },
+        ],
+        phrases: [
           { en: "my teacher", zh: "我的老师" },
           { en: "my friend", zh: "我的朋友" },
           { en: "a cat", zh: "一只猫" },
           { en: "greet each other", zh: "互相打招呼" },
           { en: "your English teacher", zh: "你的英语老师" },
-          { en: "greet others", zh: "和其他人打招呼" }
+          { en: "greet others", zh: "和其他人打招呼" },
         ]
       },
       {
@@ -104,12 +106,14 @@ const BOOKS = [
           { en: 'Mike: (Wang Bing? Yang Ling? Liu Tao?) Hi!', zh: '迈克：（王兵？杨玲？刘涛？）嗨！' },
           { en: 'Mr Green: Good morning, boys and girls.', zh: '格林老师：早上好，男孩们和女孩们。' },
           { en: 'Class: Good morning, Mr Green.', zh: '同学们：早上好，格林老师。' },
+          { en: 'Nice to meet you!', zh: '很高兴认识你！' },
+        ],
+        phrases: [
           { en: 'your name', zh: '你的名字' },
           { en: 'introduce myself', zh: '自我介绍' },
           { en: 'a new classmate', zh: '一位新同学' },
-          { en: 'Nice to meet you!', zh: '很高兴认识你！' },
           { en: 'boys and girls', zh: '男孩们和女孩们' },
-          { en: 'make new friends', zh: '交新朋友' }
+          { en: 'make new friends', zh: '交新朋友' },
         ]
       },
       {
@@ -155,11 +159,13 @@ const BOOKS = [
           { en: "Su Hai: Yes, I am! I'm in Class 1 with you.", zh: '苏海：是的，我是！我和你在一班。' },
           { en: 'Mike: Right!', zh: '迈克：对！' },
           { en: 'Here I am!', zh: '我在这里！' },
+        ],
+        phrases: [
           { en: 'excuse me', zh: '对不起；打扰一下' },
           { en: 'what class', zh: '什么班级' },
           { en: "Jake's turn", zh: '轮到杰克' },
           { en: 'look the same', zh: '看起来一样' },
-          { en: 'know new people', zh: '认识新的人' }
+          { en: 'know new people', zh: '认识新的人' },
         ]
       },
       {
@@ -193,12 +199,14 @@ const BOOKS = [
           { en: "Liu Tao: This is Su Hai. She's my friend. I have many friends in my class.", zh: '刘涛：这是苏海。她是我的朋友。我在我的班级里有许多朋友。' },
           { en: "Zhang Hua: Hi, I'm Zhang Hua.", zh: '张华：嗨，我是张华。' },
           { en: 'Su Hai: Nice to meet you.', zh: '苏海：很高兴认识你。' },
+          { en: 'Thank you.', zh: '谢谢你。' },
+        ],
+        phrases: [
           { en: 'my friend', zh: '我的朋友' },
           { en: 'make a card', zh: '做一张卡片' },
-          { en: 'Thank you.', zh: '谢谢你。' },
           { en: 'have many friends', zh: '有许多朋友' },
           { en: 'in my class', zh: '在我的班级里' },
-          { en: 'introduce a friend', zh: '介绍一位朋友' }
+          { en: 'introduce a friend', zh: '介绍一位朋友' },
         ]
       },
       {
@@ -249,12 +257,14 @@ const BOOKS = [
           { en: "Su Hai: She's my sister, Su Yang.", zh: '苏海：她是我的妹妹，苏洋。' },
           { en: 'Liu Tao: Nice to meet you, Su Yang.', zh: '刘涛：很高兴认识你，苏洋。' },
           { en: 'Su Yang: Hi! Nice to meet you too.', zh: '苏洋：嗨！（我）也很高兴认识你。' },
+          { en: 'Good evening.', zh: '晚上好。' },
+        ],
+        phrases: [
           { en: 'my dad/mum', zh: '我的爸爸/妈妈' },
           { en: 'family members', zh: '家庭成员' },
           { en: 'in the pond', zh: '在池塘里' },
           { en: 'my happy family', zh: '我的快乐一家' },
-          { en: 'Good evening.', zh: '晚上好。' },
-          { en: 'say hello', zh: '打招呼' }
+          { en: 'say hello', zh: '打招呼' },
         ]
       },
       {
@@ -296,11 +306,13 @@ const BOOKS = [
           { en: "Liu Tao: No, it isn't. It's me!", zh: '刘涛：不，不是。是我！' },
           { en: 'Wang Bing: You have a happy family!', zh: '王兵：你有一个幸福的家庭！' },
           { en: "Liu Tao: Yes. I love my family.", zh: '刘涛：是的。我爱我的家。' },
+          { en: 'have a big family', zh: '有一个大家庭' },
+          { en: 'talk about ...', zh: '谈论关于……' },
+        ],
+        phrases: [
           { en: 'love each other', zh: '相亲相爱' },
           { en: 'family tree', zh: '家谱；家谱图' },
-          { en: 'have a big family', zh: '有一个大家庭' },
           { en: 'a happy family', zh: '一个幸福的家庭' },
-          { en: 'talk about ...', zh: '谈论关于……' }
         ]
       },
       {
@@ -369,14 +381,16 @@ const BOOKS = [
           { en: 'How lovely!', zh: '真可爱！' },
           { en: 'Can I help you?', zh: '要帮忙吗？' },
           { en: 'Yes, please.', zh: '好的，谢谢。' },
-          { en: 'some toys', zh: '一些玩具' },
-          { en: 'come here', zh: '来这里' },
           { en: 'get ... from ...', zh: '从……得到……' },
           { en: 'Here you are.', zh: '给你。' },
           { en: "You're welcome.", zh: '别客气。不用谢。' },
-          { en: 'birthday gift', zh: '生日礼物' },
           { en: 'say thanks and show love', zh: '说谢谢并表达爱' },
-          { en: 'How old are you?', zh: '你多大了？' }
+          { en: 'How old are you?', zh: '你多大了？' },
+        ],
+        phrases: [
+          { en: 'some toys', zh: '一些玩具' },
+          { en: 'come here', zh: '来这里' },
+          { en: 'birthday gift', zh: '生日礼物' },
         ]
       },
       {
@@ -422,18 +436,20 @@ const BOOKS = [
           { en: 'Liu Tao & Cousin 2: We can clean the table.', zh: '刘涛和表妹2：我们能收拾桌子。' },
           { en: 'Liu Hao & Cousin 1: We can clean the table too.', zh: '刘浩和表妹1：我们也能收拾桌子。' },
           { en: "Liu Tao's mother: Great! Thank you.", zh: '刘涛的妈妈：好棒！谢谢你们。' },
-          { en: 'sing a song', zh: '唱一首歌' },
-          { en: 'look at me', zh: '看我' },
-          { en: 'draw a picture', zh: '画一幅图画' },
-          { en: 'a family get-together', zh: '一次家庭聚会' },
           { en: 'Are you OK?', zh: '你没事吧？' },
-          { en: 'take pictures', zh: '拍照' },
-          { en: 'get together', zh: '聚集，相聚' },
           { en: "on New Year's Day", zh: '在元旦' },
           { en: 'want to do ...', zh: '想要做……' },
           { en: 'put on a show', zh: '举行一场表演' },
           { en: 'talk about things you can do', zh: '谈论你能做的事情' },
-          { en: 'can do things for my family', zh: '能为我的家人做事' }
+          { en: 'can do things for my family', zh: '能为我的家人做事' },
+        ],
+        phrases: [
+          { en: 'sing a song', zh: '唱一首歌' },
+          { en: 'look at me', zh: '看我' },
+          { en: 'draw a picture', zh: '画一幅图画' },
+          { en: 'a family get-together', zh: '一次家庭聚会' },
+          { en: 'take pictures', zh: '拍照' },
+          { en: 'get together', zh: '聚集，相聚' },
         ]
       }
     ]
@@ -513,7 +529,6 @@ const BOOKS = [
           { en: 'keep', zh: '保持', emoji: '🔄', ex: 'Keep our classroom clean.' }
         ],
         sentences: [
-          // Cartoon time: A dirty desk
           { en: "Let's clean our classroom!", zh: '我们来打扫教室吧！' },
           { en: 'Good idea!', zh: '好主意！' },
           { en: 'Sam, sweep the floor, please.', zh: '山姆，请扫地。' },
@@ -521,7 +536,6 @@ const BOOKS = [
           { en: 'Please clean your desk and chair, Max.', zh: '马克斯，请擦你的课桌和椅子。' },
           { en: 'Look! That desk is dirty!', zh: '看！那张课桌很脏！' },
           { en: "Oh, it's my desk ...", zh: '哦，那是我的课桌……' },
-          // Story time: Let's clean our classroom
           { en: 'Our classroom is dirty.', zh: '我们的教室很脏。' },
           { en: "Let's clean it.", zh: '我们来打扫它。' },
           { en: 'OK!', zh: '好的！' },
@@ -534,12 +548,13 @@ const BOOKS = [
           { en: 'Thanks, Mike.', zh: '谢谢你，迈克。' },
           { en: 'Our classroom is clean now.', zh: '我们的教室现在干净了。' },
           { en: "Yes. Let's keep it clean.", zh: '是的。让我们保持干净。' },
-          // 重点短语
+          { en: 'put away the books', zh: '把书收起来' },
+        ],
+        phrases: [
           { en: 'clean the blackboard', zh: '擦黑板' },
           { en: 'sweep the floor', zh: '扫地' },
-          { en: 'put away the books', zh: '把书收起来' },
           { en: 'close the window', zh: '关窗户' },
-          { en: 'keep it clean', zh: '保持干净' }
+          { en: 'keep it clean', zh: '保持干净' },
         ]
       },
       {
@@ -566,14 +581,12 @@ const BOOKS = [
           { en: "That's all right.", zh: '不要紧。', emoji: '😊' }
         ],
         sentences: [
-          // Library rules
           { en: "Don't shout.", zh: '不要喊叫。' },
           { en: "Don't talk.", zh: '不要讲话。' },
           { en: "Don't eat.", zh: '不要吃东西。' },
           { en: "Don't run.", zh: '不要跑。' },
           { en: 'This is our library. Reading is fun.', zh: '这是我们的图书馆。阅读很有趣。' },
           { en: 'Boys, girls, please follow the rules.', zh: '同学们，请遵守规则。' },
-          // Cartoon time: You can draw here
           { en: 'Good morning, Mrs Fox.', zh: '早上好，狐狸夫人。' },
           { en: 'Good morning. Sit down, please.', zh: '早上好。请坐。' },
           { en: "You're late, Bobby.", zh: '你迟到了，波比。' },
@@ -582,7 +595,6 @@ const BOOKS = [
           { en: "Don't look out of the window, Bobby.", zh: '不要朝窗外看，波比。' },
           { en: "Bobby, don't draw on your desk.", zh: '波比，不要在课桌上画画。' },
           { en: 'You can draw here, Bobby.', zh: '你可以在这里画，波比。' },
-          // Story time: In the library
           { en: 'Hello, Yang Ling!', zh: '你好，杨玲！' },
           { en: "Shh! Don't shout, Liu Tao.", zh: '嘘！不要喊叫，刘涛。' },
           { en: 'This book is fun.', zh: '这本书很有趣。' },
@@ -598,10 +610,11 @@ const BOOKS = [
           { en: 'Look at the rules here.', zh: '看这里的规则。' },
           { en: "Oh, I'm sorry.", zh: '哦，对不起。' },
           { en: "That's all right.", zh: '没关系。' },
-          // 重点短语
+          { en: "That's all right.", zh: '不要紧。' },
+        ],
+        phrases: [
           { en: 'keep quiet', zh: '保持安静' },
           { en: 'follow the rules', zh: '遵守规则' },
-          { en: "That's all right.", zh: '不要紧。' }
         ]
       },
       {
@@ -636,12 +649,10 @@ const BOOKS = [
           { en: 'duck', zh: '鸭子', emoji: '🦆', ex: 'The duck can swim.' }
         ],
         sentences: [
-          // Lead-in rhyme
           { en: "Let's play hide-and-seek.", zh: '我们来玩捉迷藏吧。' },
           { en: "Run and hide. Don't speak.", zh: '跑起来躲起来，不要说话。' },
           { en: "Who's behind the tree?", zh: '谁在树后面？' },
           { en: 'Can you see? Can you see?', zh: '你看见了吗？你看见了吗？' },
-          // Cartoon time: Where's my paper plane?
           { en: "Class is over. Let's play!", zh: '下课了，我们去玩吧！' },
           { en: 'The planes go very far.', zh: '飞机飞得很远。' },
           { en: 'One, two, three, go!', zh: '一、二、三，飞！' },
@@ -650,7 +661,6 @@ const BOOKS = [
           { en: "It's in the tree!", zh: '它在树上！' },
           { en: "Where's my plane? I can't find it.", zh: '我的飞机在哪里？我找不到它了。' },
           { en: 'Oh no!', zh: '哦，不！' },
-          // Story time: Drawing in the school garden
           { en: 'Class is over. The students are in the school garden.', zh: '下课了。学生们在学校花园里。' },
           { en: "Let's draw pictures here.", zh: '我们在这里画画吧。' },
           { en: 'Great! I want to draw the flowers.', zh: '太好了！我想画花。' },
@@ -663,12 +673,13 @@ const BOOKS = [
           { en: 'How lovely!', zh: '真可爱！' },
           { en: "What's that, Wang Bing?", zh: '那是什么，王兵？' },
           { en: 'A picture of you and the butterfly!', zh: '一张你和蝴蝶的图画！' },
-          // 重点短语
           { en: 'Class is over.', zh: '下课了。' },
+        ],
+        phrases: [
           { en: 'have fun', zh: '玩得高兴' },
           { en: 'by the tree', zh: '在树旁' },
           { en: 'behind you', zh: '在你后面' },
-          { en: 'on the duck', zh: '在鸭子身上' }
+          { en: 'on the duck', zh: '在鸭子身上' },
         ]
       },
       {
