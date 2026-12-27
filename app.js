@@ -176,6 +176,67 @@
     return s.days;
   }
 
+  /* ---------------- 勋章体系 ---------------- */
+  const BADGES = [
+    { id: 'first_quiz', icon: '🎯', name: '初来乍到', desc: '完成第一次测验' },
+    { id: 'streak_3', icon: '🔥', name: '三日坚持', desc: '连续打卡 3 天' },
+    { id: 'streak_7', icon: '💪', name: '七日习惯', desc: '连续打卡 7 天' },
+    { id: 'streak_21', icon: '🏆', name: '二十一天', desc: '连续打卡 21 天' },
+    { id: 'streak_100', icon: '👑', name: '百日勋章', desc: '连续打卡 100 天' },
+    { id: 'words_50', icon: '📚', name: '学富五车', desc: '学习满 50 个单词' },
+    { id: 'words_200', icon: '🎓', name: '词汇达人', desc: '学习满 200 个单词' },
+    { id: 'perfect', icon: '💯', name: '满分选手', desc: '测验拿满分' },
+    { id: 'night_owl', icon: '🌙', name: '夜猫子', desc: '晚上 10 点后学习' },
+    { id: 'early_bird', icon: '🌅', name: '早起鸟', desc: '早上 7 点前学习' },
+  ];
+  function earnedBadges() { return store.get('badges', []); }
+  function checkBadges() {
+    const earned = new Set(earnedBadges());
+    const newly = [];
+    const has = id => earned.has(id);
+    const grant = id => { if (!has(id)) { earned.add(id); newly.push(id); } };
+    // 测验次数
+    const quizCount = store.get('daily_total_quiz', 0);
+    if (quizCount >= 1) grant('first_quiz');
+    // 连续打卡
+    const days = streakDays();
+    if (days >= 3) grant('streak_3');
+    if (days >= 7) grant('streak_7');
+    if (days >= 21) grant('streak_21');
+    if (days >= 100) grant('streak_100');
+    // 学习词数（已测单元 × 平均词数，简化：用 stars 总数估算）
+    let starsSum = 0;
+    BOOKS.forEach(b => { if (b.ready) b.units.forEach((u, i) => { starsSum += store.get('stars_' + b.id + '_' + i, 0); }); });
+    const wordsLearned = Math.round(starsSum / 3 * 15); // 粗略估算
+    if (wordsLearned >= 50) grant('words_50');
+    if (wordsLearned >= 200) grant('words_200');
+    // 满分
+    if (store.get('perfect_count', 0) >= 1) grant('perfect');
+    // 时段
+    const h = new Date().getHours();
+    if (h >= 22) grant('night_owl');
+    if (h < 7) grant('early_bird');
+    if (newly.length) {
+      store.set('badges', Array.from(earned));
+      return newly;
+    }
+    return [];
+  }
+  function badgePopup(ids) {
+    if (!ids || !ids.length) return;
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;';
+    const cards = ids.map(id => {
+      const b = BADGES.find(x => x.id === id);
+      return b ? `<div style="text-align:center;background:#fff;border-radius:20px;padding:18px 22px;margin:8px;box-shadow:0 8px 30px rgba(0,0,0,.3);"><div style="font-size:52px;">${b.icon}</div><div style="font-weight:800;font-size:17px;margin-top:6px;">${b.name}</div><div style="font-size:13px;color:#888;margin-top:4px;">${b.desc}</div></div>` : '';
+    }).join('');
+    box.innerHTML = `<div style="display:flex;flex-wrap:wrap;justify-content:center;max-width:90vw;">${cards}</div>`;
+    document.body.appendChild(box);
+    sfxStar();
+    box.addEventListener('click', () => box.remove());
+    setTimeout(() => { if (box.parentNode) box.remove(); }, 3500);
+  }
+
   /* ---------------- 简单路由 ---------------- */
   let view = { name: 'home' };
   let autoToken = 0;   // 连播/跟读的"代次"，切换页面或点按钮时 +1 使旧循环停止
@@ -186,6 +247,9 @@
     view = Object.assign({ name }, extra || {});
     render();
     window.scrollTo(0, 0);
+    // 勋章检查（每次路由切换时）
+    const newly = checkBadges();
+    if (newly.length) setTimeout(() => badgePopup(newly), 400);
   }
   function render() {
     if (view.name === 'home') renderHome();
@@ -224,6 +288,7 @@
     const d = store.get(dailyKey(), { quiz: 0, dictation: 0, spell: 0, trace: 0, cloze: 0, review: 0 });
     d[type] = (d[type] || 0) + 1;
     store.set(dailyKey(), d);
+    if (type === 'quiz') store.set('daily_total_quiz', store.get('daily_total_quiz', 0) + 1);
   }
   const homeworkList = () => (typeof HOMEWORK !== 'undefined' ? HOMEWORK : []);
   function getHomework() {
@@ -340,7 +405,7 @@
     const stage = view.stage || '小学';
     const firstReady = BOOKS.find(b => b.ready);
     app.innerHTML = `
-      <div class="topbar"><div></div><div class="title">📘 英语预习小助手</div><div class="streak">🔥${days}天</div></div>
+      <div class="topbar"><div></div><div class="title">📘 英语预习小助手</div><div class="streak${[3, 7, 21, 50, 100, 365].includes(days) ? ' milestone' : ''}">🔥${days}天</div></div>
       ${TTS_OK ? '' : '<div class="warn">⚠️ 当前浏览器不支持发音，请用 Edge / Chrome / Safari 打开</div>'}
       ${hw.total ? `
         <div class="card hwcard" id="hwCard">
@@ -699,6 +764,7 @@
     logActivity('quiz');
     if (view.book !== 'wrong' && view.unit !== 'all') autoMarkHomework(view.book, view.unit, 'quiz');
     if (stars >= 2) sfxStar(); // 及格以上给星星音效
+    if (ok === total && total > 0) store.set('perfect_count', store.get('perfect_count', 0) + 1);
     const wrs = view.wr || [];
     app.innerHTML = `
       <div class="card result">
@@ -815,6 +881,16 @@
         <div class="stat"><div class="snum">${s.tested}/${s.totalUnits}</div><div class="slab">已测单元</div></div>
         <div class="stat"><div class="snum">${s.mastered}</div><div class="slab">完全掌握</div></div>
         <div class="stat"><div class="snum">${s.wrong}</div><div class="slab">错题本</div></div>
+      </div>
+      <div class="card" style="padding:14px 16px;">
+        <div style="font-size:14px;font-weight:700;color:#555;margin-bottom:10px;">🏅 我的勋章（${earnedBadges().length}/${BADGES.length}）</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">${BADGES.map(b => {
+          const got = earnedBadges().includes(b.id);
+          return `<div title="${esc(b.desc)}" style="width:64px;text-align:center;opacity:${got ? 1 : 0.3};filter:${got ? 'none' : 'grayscale(1)'};">
+            <div style="font-size:30px;">${b.icon}</div>
+            <div style="font-size:11px;font-weight:700;color:#555;margin-top:2px;">${esc(b.name)}</div>
+          </div>`;
+        }).join('')}</div>
       </div>
       <div class="card" style="padding:16px;">
         <div style="font-size:14px;font-weight:700;color:#555;margin-bottom:10px;">最近 7 天学习活跃度</div>
