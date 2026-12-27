@@ -28,6 +28,10 @@ const loadCode = slice('function loadAudioIndex(', 'const _probeCache');
 const probeCode = slice('function audioFileFor(', 'function stopAudio(');
 const importCode = slice('function importData(', 'const TTS_OK');
 
+/* 动态取当前版本号，避免 app.js 升版本后单测硬编码失效 */
+const VER = (src.match(/const AUDIO_INDEX_VERSION\s*=\s*(\d+)/) || [])[1];
+if (!VER) throw new Error('AUDIO_INDEX_VERSION not found in app.js');
+
 function makeSandbox(lsData, fetchImpl) {
   const ls = {
     getItem: k => (k in lsData ? lsData[k] : null),
@@ -84,10 +88,10 @@ const loadSandboxCode = [
     else ok('旧格式副本作废');
   }
 
-  /* 测试 2：版本匹配副本 {v:2,data} → 可用 */
+  /* 测试 2：版本匹配副本 {v:VER,data} → 可用 */
   {
     const data = { "Hello, I'm Mike.": '7cab8bdf54426f875a2700ea07f6f8c7.mp3' };
-    const { sandbox } = makeSandbox({ ep_audio_index: JSON.stringify({ v: 2, data }) });
+    const { sandbox } = makeSandbox({ ep_audio_index: JSON.stringify({ v: +VER, data }) });
     vm.createContext(sandbox);
     vm.runInContext(loadSandboxCode, sandbox);
     sandbox.loadAudioIndex();
@@ -134,7 +138,7 @@ const loadSandboxCode = [
     const oldBackup = { app: 'english-prep', version: 1, data: { audio_index: ["Hello, I'm Mike.", 'cat'] } };
     sandbox.importData(oldBackup);
     const saved = JSON.parse(sandbox.localStorage.getItem('ep_audio_index'));
-    if (saved && saved.v === 2 && saved.data && saved.data["Hello, I'm Mike."] === sandbox.md5("Hello, I'm Mike.") + '.mp3') {
+    if (saved && saved.v === +VER && saved.data && saved.data["Hello, I'm Mike."] === sandbox.md5("Hello, I'm Mike.") + '.mp3') {
       ok('导入数组备份→版本包装');
     } else fail('导入数组备份', JSON.stringify(saved).slice(0, 80));
   }
@@ -153,7 +157,7 @@ const loadSandboxCode = [
     const oldBackup = { app: 'english-prep', version: 1, data: { audio_index: { cat: 'x.mp3' } } };
     sandbox.importData(oldBackup);
     const saved = JSON.parse(sandbox.localStorage.getItem('ep_audio_index'));
-    if (saved && saved.v === 2 && saved.data && saved.data.cat === 'x.mp3') ok('导入对象备份→版本包装');
+    if (saved && saved.v === +VER && saved.data && saved.data.cat === 'x.mp3') ok('导入对象备份→版本包装');
     else fail('导入对象备份', JSON.stringify(saved).slice(0, 80));
   }
 
