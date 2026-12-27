@@ -246,23 +246,46 @@
   function loadAudioIndex() {
     if (AUDIO_INDEX || AUDIO_INDEX_LOADING) return;
     AUDIO_INDEX_LOADING = true;
+    /* ① 先读 localStorage 副本（0 延迟）：索引内容极少变化，上次成功加载
+       后已存一份。有副本立即用它解锁播放，不再等网络。 */
+    try {
+      var cached = store.get('audio_index', null);
+      if (cached && typeof cached === 'object' && Object.keys(cached).length) {
+        AUDIO_INDEX = cached;
+        AUDIO_INDEX_FAILED = false; /* 副本可用，撤销此前的失败标记 */
+        AUDIO_INDEX_LOADING = false;
+        flushPreviewQueue();
+      }
+    } catch (e) {}
+    /* ② 网络拉最新索引：成功则覆盖内存 + 更新本地副本（下次秒开）；
+       失败但内存已有副本 → 不动，继续用副本（离线场景）。 */
     fetch('audio/index.json', { cache: 'no-cache' })
       .then(r => (r.ok ? r.json() : null))
       .then(j => {
-        AUDIO_INDEX = j || {};
-        AUDIO_INDEX_LOADING = false;
-        flushPreviewQueue();
+        if (j && typeof j === 'object' && Object.keys(j).length) {
+          AUDIO_INDEX = j;
+          AUDIO_INDEX_LOADING = false;
+          try { store.set('audio_index', j); } catch (e) {}
+          flushPreviewQueue();
+        } else if (!AUDIO_INDEX) {
+          AUDIO_INDEX_FAILED = true; /* 网络失败且无本地副本 → 走 TTS */
+          AUDIO_INDEX_LOADING = false;
+        }
       })
       .catch(() => {
-        /* 索引加载失败（离线/网络问题）：标记为不可用，之后直接走 TTS，
-           避免每次点击都盲猜 MD5 文件名再 404 */
-        AUDIO_INDEX = null;
-        AUDIO_INDEX_FAILED = true;
-        AUDIO_INDEX_LOADING = false;
-        /* 排队的音频改走 TTS */
-        while (PREVIEW_QUEUE.length) {
-          var item = PREVIEW_QUEUE.shift();
-          try { speak(item.text, item.rate); } catch (e) {}
+        if (!AUDIO_INDEX) {
+          /* 无副本且网络失败：标记不可用，之后直接走 TTS，
+             避免每次点击都盲猜 MD5 文件名再 404 */
+          AUDIO_INDEX = null;
+          AUDIO_INDEX_FAILED = true;
+          AUDIO_INDEX_LOADING = false;
+          /* 排队的音频改走 TTS */
+          while (PREVIEW_QUEUE.length) {
+            var item = PREVIEW_QUEUE.shift();
+            try { speak(item.text, item.rate); } catch (e) {}
+          }
+        } else {
+          AUDIO_INDEX_LOADING = false; /* 有本地副本，网络失败不影响 */
         }
       });
   }
@@ -325,6 +348,10 @@
         _probeCache[cacheKey] = false; /* 标记不存在，下次直接走 TTS */
       });
       CURRENT_AUDIO = a;
+      /* 预热：play() 内部会先加载音频数据，紧接着再 fetch 一次同一 URL
+         可把文件提前写进 HTTP/SW 缓存，下次点击直接命中、不再等网络。
+         两个请求共享同一连接，几乎零额外开销。 */
+      try { fetch(src, { cache: 'force-cache' }).catch(() => {}); } catch (e) {}
       const p = a.play();
       if (p && p.catch) p.catch((err) => {
         /* play() 被拒 = 浏览器拦截（音频未解锁/被系统打断）。
@@ -1661,4 +1688,43 @@
   }
   streakDays();
   render();
+
+  /* ---------------- 音频预热 ----------------
+     用户反馈「加载音频有点慢」：GitHub Pages 单次请求 ~0.6s，首次点 🔊
+     要等索引下载 + MP3 下载两趟。这里在页面加载后空闲时提前做：
+     ① 预拉索引（写入 localStorage，之后每次 0 延迟）；
+     ② 预取当前册单词的 MP3（SW/HTTP 缓存，之后点击秒开）。
+     全部走 requestIdleCallback，不抢首屏渲染。 */
+  function warmAudio() {
+    if (!AUDIO_INDEX && !AUDIO_INDEX_LOADING) loadAudioIndex();
+    /* 预取单词音频：BOOKS 是数组（book(id) 用 find），单词在 units[].words 里。
+       取当前册（无则默认第一册）所有单元的单词，最多 60 个。 */
+    var b = null;
+    try {
+      if (view && view.book) b = BOOKS.find(x => x.id === view.book);
+      if (!b) b = BOOKS[0];
+    } catch (e) {}
+    if (!b || !b.units) return;
+    var list = [];
+    b.units.forEach(u => (u.words || []).forEach(w => { if (list.length < 60) list.push(w); }));
+    var i = 0;
+    (function next() {
+      if (i >= list.length) return;
+      var w = list[i++];
+      if (!w || !w.en) return next();
+      var src = audioFileFor(w.en);
+      if (src && _probeCache[src] !== false) {
+        /* 预取单个文件（fetch 会写入 HTTP/SW 缓存），间隔 120ms 避免并发拥塞 */
+        fetch(src, { cache: 'force-cache' }).catch(() => {});
+        setTimeout(next, 120);
+      } else {
+        next();
+      }
+    })();
+  }
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(warmAudio, { timeout: 3000 });
+  } else {
+    setTimeout(warmAudio, 1500); /* Safari 无 rIC，延迟 1.5s 兜底 */
+  }
 })();
