@@ -459,7 +459,7 @@
         const u = new SpeechSynthesisUtterance(t);
         u.lang = 'en-US';
         if (VOICE) u.voice = VOICE;
-        u.rate = rate || 0.9;
+        u.rate = rate || 1;
         let started = false;
         u.onstart = () => { started = true; };
         u.onerror = (e) => {
@@ -955,7 +955,7 @@
   /* ---------------- 课文跟读 ---------------- */
   let showZh = false;
   let slowMode = store.get('slow', false); // 慢速模式：全局记忆，下次打开仍然生效
-  const playRate = () => slowMode ? 0.5 : 0.9;
+  const playRate = () => slowMode ? 0.5 : 1;
   function renderSents() {
     const u = book(view.book).units[view.unit];
     const ss = u.sentences || [];
