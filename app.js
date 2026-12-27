@@ -139,7 +139,11 @@
       a.playbackRate = rate || 1;
       CURRENT_AUDIO = a;
       const p = a.play();
-      if (p && p.catch) p.catch(() => {});
+      if (p && p.catch) p.catch((err) => {
+        // iOS 首次播放可能被拦截，回退到 TTS
+        console.warn('Audio playback blocked, falling back to TTS:', err);
+        speak(text, rate);
+      });
       return true;
     } catch (e) { return false; }
   }
@@ -199,10 +203,28 @@
       }
     } catch (e) { ttsWarn('语音引擎不可用，请换浏览器打开。'); }
   }
-  /* iOS 需要在用户手势里先"解锁"一次语音 */
+  /* iOS 需要在用户手势里先"解锁"一次音频（TTS + Audio 元素）
+     iOS Safari 限制：所有音频 API 必须在用户手势的同一事件循环里首次调用，
+     否则后续播放会被静默拦截。所以这里同时解锁 speechSynthesis 和 Audio。 */
+  let AUDIO_UNLOOCKED = false;
   document.addEventListener('pointerdown', () => {
-    if (!TTS_OK) return;
-    try { const u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+    if (AUDIO_UNLOOCKED) return;
+    AUDIO_UNLOOCKED = true;
+    // 1. 解锁 speechSynthesis
+    if (TTS_OK) {
+      try { const u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+    }
+    // 2. 解锁 HTMLAudioElement（预生成 MP3 用这个）
+    try {
+      const a = new Audio();
+      a.volume = 0;
+      // 播放一个极短的静音片段（1 像素 GIF 的 data URI，兼容所有浏览器）
+      a.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAAA';
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+    // 3. 解锁 Web AudioContext（音效用这个）
+    try { const ctx = audioCtx(); if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) {}
   }, { once: true, capture: true });
 
   /* ---------------- 打卡（连续学习天数） ---------------- */
