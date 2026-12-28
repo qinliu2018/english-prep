@@ -535,6 +535,14 @@
     const d = new Date(Date.now() - (off || 0) * 86400000);
     return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   };
+  // dayKey 是「不补零」的 YYYY-M-D，直接按字符串比大小会错（如 "2026-12-5" 字面 < "2026-12-28"，
+  // 但 12-5 早已过期）。到期判断一律走 dayNum 转「当地零点 UTC 序号」按数值比，跨年跨月跨天都对。
+  function dayNum(s) {
+    if (!s) return 0;
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(s).trim());
+    if (!m) return 0;
+    return Math.floor(new Date(+m[1], +m[2] - 1, +m[3]).getTime() / 86400000);
+  }
   function streakDays() {
     const s = store.get('streak', { last: '', days: 0 });
     if (s.last !== dayKey(0)) {
@@ -714,7 +722,8 @@
   }
 
   /* ---------------- 复习反馈闭环（会/不确定/忘记 三档自评 + 间隔复习） ---------------- */
-  // Leitner 式间隔：box 越大间隔越长；忘记(box0)立刻再排，不确定(box1)次日，会则逐级拉长
+  // Leitner 式间隔：box 越大越熟、间隔越长；「会」升一格、「不确定」降一格(底1)、「忘了」归零立刻再排。
+  // dayKey(off) 是「往前 off 天」，所以「N 天后」要传负数。
   const REVIEW_INTERVALS = [0, 1, 3, 7, 16, 30];
   function reviewKey(type, en) { return type + ':' + normalizeAns(en); }
   function rateReview(type, en, zh, rating) {
@@ -723,17 +732,19 @@
     const it = m[key] || { box: 0, reviewed: 0 };
     it.reviewed = (it.reviewed || 0) + 1;
     it.en = en; it.zh = zh; it.type = type;
-    // dayKey(off) 是「往前 off 天」，所以「N 天后」要传负数
     if (rating === 'forget') { it.box = 0; it.dueDate = dayKey(0); }
-    else if (rating === 'unsure') { it.box = 1; it.dueDate = dayKey(-1); }
+    // 不确定：降一格（floor 1），别把已建立的间隔进度一把清零——避免高 box 词在
+    // 「不确定↔会」之间反复横跳、间隔在 1 天/16 天之间剧烈抖动。
+    else if (rating === 'unsure') { it.box = Math.max((it.box || 0) - 1, 1); it.dueDate = dayKey(-REVIEW_INTERVALS[it.box]); }
     else { it.box = Math.min((it.box || 0) + 1, 5); it.dueDate = dayKey(-REVIEW_INTERVALS[it.box]); }
     m[key] = it;
     store.set('review', m);
   }
   function reviewDue() {
     const m = store.get('review', {});
-    const today = dayKey(0);
-    return Object.keys(m).filter(k => m[k].dueDate <= today).map(k => Object.assign({ key: k }, m[k]));
+    const today = dayNum(dayKey(0));
+    return Object.keys(m).filter(k => m[k].dueDate && dayNum(m[k].dueDate) <= today)
+      .map(k => Object.assign({ key: k }, m[k]));
   }
   function reviewDueCount() { return reviewDue().length; }
   function rateSectionHtml(items, type) {

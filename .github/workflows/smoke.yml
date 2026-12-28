@@ -33,6 +33,7 @@ jobs:
           node test/test_store_quota.js
           node test/test_sw_lru.js
           node test/test_audio_index_version.js
+          node test/test_srs.js
 
       - name: Schema regression (node)
         run: node test/test_schema.js
