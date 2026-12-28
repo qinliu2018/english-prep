@@ -1,6 +1,7 @@
-# 数据文件的手工备份（data.js.bak / data.js.bak2 / _data_test_copy.js.bak 等）
+# 数据文件的手工备份（data.js.bak / data.js.bak2 / data.js.bak.9a_ipa 等）
 *.bak
 *.bak[0-9]
+*.bak.*
 
 # AI 助手/工具产生的状态目录
 .workbuddy/
