@@ -37,8 +37,53 @@ REMOVED = ['vocab.js']
 SITE_FILES = {'index.html', 'app.js', 'data.js', 'manifest.json', 'sw.js',
               'icon-180.png', 'icon-192.png', 'icon-512.png'}
 SW_FILE = 'sw.js'
+INDEX_JSON = 'audio/index.json'   # 音频索引：走 API 发布，但 MP3 走 git push —— 双通道，易脱节
 
 TOKEN = None
+
+
+def check_audio_synced(fail=False):
+    """发布前防护：若本次要发布 audio/index.json，检查本地 audio/ 是否已提交且推送到 origin。
+    双通道脱节风险：index.json 走 API 立刻上线，但 MP3 走 git push；若 MP3 还没 push，
+    线上 index 指向的 MP3 就会 404（或残留孤儿）。
+    检查两项：①audio/ 有未提交变更 ②本地有触及 audio/ 但未推送的提交。
+    任一非空 → fail 时 sys.exit 中止，否则告警。返回是否通过。"""
+    if not os.path.exists(INDEX_JSON):
+        return True
+    try:
+        uncommitted = subprocess.run(
+            ['git', 'status', '--porcelain', '--', 'audio/'],
+            capture_output=True, text=True).stdout.strip()
+    except Exception:
+        uncommitted = ''
+    try:
+        unpushed = subprocess.run(
+            ['git', 'log', '--oneline', 'origin/%s..HEAD' % BRANCH, '--', 'audio/'],
+            capture_output=True, text=True).stdout.strip()
+    except Exception:
+        unpushed = ''
+
+    if not uncommitted and not unpushed:
+        print('>> 音频双通道检查通过：audio/ 已提交且推送到 origin')
+        return True
+
+    msg = ['!! 检测到本地 audio/ 有未同步到 origin 的变更：']
+    if uncommitted:
+        n = len([l for l in uncommitted.splitlines() if l.strip()])
+        msg.append('   未提交变更 %d 个（git status audio/）:' % n)
+        msg.extend('     ' + l for l in uncommitted.splitlines()[:10])
+    if unpushed:
+        n = len([l for l in unpushed.splitlines() if l.strip()])
+        msg.append('   未推送提交 %d 个（origin/%s..HEAD audio/）:' % (n, BRANCH))
+        msg.extend('     ' + l for l in unpushed.splitlines()[:10])
+    msg.append('   → 本次要发布 audio/index.json，但 MP3 还没 push 到 origin。')
+    msg.append('     若继续，线上索引会指向尚不存在的 MP3（404 脱节）。')
+    msg.append('     请先执行：git add audio/ && git commit -m "..." && git push origin %s' % BRANCH)
+    msg.append('     再重新运行 deploy.py（加 --force 可跳过此检查，不推荐）。')
+    print('\n'.join(msg))
+    if fail:
+        sys.exit(2)
+    return False
 
 
 def get_token():
@@ -157,7 +202,19 @@ def main():
     ap.add_argument('-m', '--message', default='发布更新', help='commit message')
     ap.add_argument('--dry-run', action='store_true', help='只预览哪些文件会变，不提交')
     ap.add_argument('--sync-git', action='store_true', help='发布后同步本地 git 指针（保留工作区文件）')
+    ap.add_argument('--force', action='store_true',
+                    help='跳过 audio/ 双通道同步检查（不推荐：MP3 未 push 时发布 index 会 404 脱节）')
     args = ap.parse_args()
+
+    # ---- 0. 音频双通道脱节防护（index.json 走 API，MP3 走 git push）----
+    # 仅当本次确实要发布 index.json 时才检查；否则（纯站点/文档发布）不拦
+    if os.path.exists(INDEX_JSON):
+        remote_idx = remote_content(INDEX_JSON)
+        will_publish_index = remote_idx is None or sha_of(remote_idx) != sha_of(local_norm(INDEX_JSON))
+    else:
+        will_publish_index = False
+    if will_publish_index and not args.force:
+        check_audio_synced(fail=not args.dry_run)   # dry-run 仅告警，正式发布才中止
 
     # ---- 1. 计算变更集（行尾统一为 LF 后比对）----
     base_tree_sha = get_remote_tree()   # 分支当前 commit 的 tree sha（字符串）
