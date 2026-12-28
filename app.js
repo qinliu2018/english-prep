@@ -883,7 +883,7 @@
             <button class="btn ghost small" id="spellBtn">🎮 拼词</button>
             <button class="btn ghost small" id="traceBtn">✏️ 书写</button>
           </div>` : ''}
-        ${hasSents ? `<button class="btn ghost big" id="clozeBtn" style="margin-top:4px;">🧩 填空练习</button>` : ''}
+        ${hasSents ? `<button class="btn ghost big" id="clozeBtn" style="margin-top:4px;">🧩 填空</button>` : ''}
       ` : `
         <div class="card empty">这一课的内容还没录入。<br><br>让爸爸妈妈打开 <b>data.js</b>，<br>照着《三年级上册》的格式添加就行 🙂</div>
       `}`;
