@@ -1,12 +1,19 @@
 # -*- coding: utf-8 -*-
 """
-deploy.py —— 把本项目发布到 GitHub Pages（原子提交版）
-用法：在项目目录运行  python deploy.py
-说明：国内网络下 git push 直连 github.com 经常失败，本脚本改走 api.github.com
-     用 Git Data API 把全部变更合成 **一个提交**（blob → tree → commit → update ref），
-     要么整体生效、要么整体失败，线上不会出现"半新半旧"的文件组合。
-     同时自动跳过内容未变的文件；若站点文件有变化，自动递增 sw.js 的缓存名
-     （eng-prep-vN → vN+1）并写回本地文件，让平板的离线缓存干净刷新。
+deploy.py —— GitHub Pages 发布【兜底通道】（Git Data API 原子提交）
+
+⚠️ 主通道是 git push，不是本脚本（见《发布操作手册.md》）。
+   正常发布请走：git add -A && git commit -m "..." && git push origin main
+   —— 一次提交同时带走 站点文件 + audio/index.json + 全部 MP3，单提交原子生效，
+   不存在双通道脱节。本脚本只在 **git push 失败**（国内网络直连 github.com 不通、
+   API rate limit 等）时作为兜底使用。
+
+本脚本走 api.github.com 的 Git Data API，把 FILES 清单 + audio/index.json 合成
+**一个提交**（blob → tree → commit → update ref）。注意它**不经过本地 git**，
+也**不含 MP3**（MP3 体积大，只能 git push）——所以用本脚本发布 index.json 时，
+必须确保 MP3 已先 git push 到 origin，否则线上索引指向尚不存在的 MP3（404 脱节）。
+这也是为什么主通道是 git push：让 index.json 和 MP3 落在同一个提交里，天然不脱节。
+
 凭据：自动使用 Windows 凭据管理器里保存的 GitHub 令牌（git push 用过的那份）。
 """
 import argparse
@@ -198,13 +205,17 @@ def bump_sw_cache(local_src):
 
 
 def main():
-    ap = argparse.ArgumentParser(description='发布本项目到 GitHub Pages（原子提交）')
+    ap = argparse.ArgumentParser(
+        description='发布本项目到 GitHub Pages（Git Data API 兜底通道；主通道是 git push）')
     ap.add_argument('-m', '--message', default='发布更新', help='commit message')
     ap.add_argument('--dry-run', action='store_true', help='只预览哪些文件会变，不提交')
     ap.add_argument('--sync-git', action='store_true', help='发布后同步本地 git 指针（保留工作区文件）')
     ap.add_argument('--force', action='store_true',
                     help='跳过 audio/ 双通道同步检查（不推荐：MP3 未 push 时发布 index 会 404 脱节）')
     args = ap.parse_args()
+
+    print('>> 提示：主发布通道是 git push（git add -A && git commit && git push origin main），'
+          '一次提交带走站点文件+index.json+MP3，无脱节。本脚本仅在 git push 失败时作兜底。')
 
     # ---- 0. 音频双通道脱节防护（index.json 走 API，MP3 走 git push）----
     # 仅当本次确实要发布 index.json 时才检查；否则（纯站点/文档发布）不拦
