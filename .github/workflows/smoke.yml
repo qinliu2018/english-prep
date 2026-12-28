@@ -34,6 +34,9 @@ jobs:
           node test/test_sw_lru.js
           node test/test_audio_index_version.js
 
+      - name: Schema regression (node)
+        run: node test/test_schema.js
+
       - name: Audio integrity check
         run: python test/check_audio.py
 
