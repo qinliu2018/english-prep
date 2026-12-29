@@ -2465,6 +2465,14 @@ const BOOKS = [
           { en: 'make friends with', zh: '与…交朋友', emoji: '📝' },
           { en: 'go by', zh: '叫作，被称为', emoji: '📝' },
           { en: 'glad', zh: '高兴', emoji: '📝' }
+        ],
+        sentences: [
+          { en: 'Good morning.', zh: '早上好。' },
+          { en: 'I’m Millie. What’s your name?', zh: '我是 Millie。你叫什么名字？' },
+          { en: 'My name is Sandy. Nice to meet you!', zh: '我叫 Sandy。很高兴认识你！' },
+          { en: 'Glad to meet you too! Which class are you in?', zh: '我也很高兴认识你！你在哪个班？' },
+          { en: 'I’m in Class 1. And you?', zh: '我在一班。你呢？' },
+          { en: 'Wow, we’re in the same class!', zh: '哇，我们在同一个班！' }
         ]
       },
       {
@@ -2563,6 +2571,12 @@ const BOOKS = [
           { en: 'hope', zh: '希望', emoji: '📝' },
           { en: 'fact', zh: '事实', emoji: '📝' },
           { en: 'in fact', zh: '确切地说；事实上', emoji: '📝' }
+        ],
+        sentences: [
+          { en: 'What’s your favourite hobby, Millie?', zh: '你最喜欢的爱好是什么，Millie？' },
+          { en: 'I love reading. I read all kinds of books, and I learn a lot from them.', zh: '我爱阅读。我读各种各样的书，从中学到很多东西。' },
+          { en: 'How often do you go swimming?', zh: '你多久去游一次泳？' },
+          { en: 'I go swimming every week. It helps me keep fit.', zh: '我每周去游泳。它帮我保持健康。' }
         ]
       },
       {
@@ -2588,6 +2602,12 @@ const BOOKS = [
           { en: 'special', zh: '特殊的，特别的', emoji: '📝' },
           { en: 'part', zh: '部分', emoji: '📝' },
           { en: 'modern', zh: '现代（化）的，先进的', emoji: '📝' }
+        ],
+        sentences: [
+          { en: 'Hi, Millie. Nice to see you too! How’s your new school?', zh: '嗨，Millie。我也很高兴见到你！你的新学校怎么样？' },
+          { en: 'It’s great. The best part is the modern library.', zh: '很棒。最好的部分是现代化的图书馆。' },
+          { en: 'We have a nice dining hall as well.', zh: '我们还有一个漂亮的餐厅。' },
+          { en: 'It has 36 classrooms. They’re all bright and clean.', zh: '它有 36 间教室。它们都明亮又干净。' }
         ]
       },
       {
@@ -2615,6 +2635,12 @@ const BOOKS = [
           { en: 'take care of', zh: '照顾，照料', emoji: '🤗' },
           { en: 'enjoy oneself', zh: '玩得痛快，得到乐趣', emoji: '📝' },
           { en: 'first det ord', zh: '第一；首先', emoji: '📝' }
+        ],
+        sentences: [
+          { en: 'What time do you get up in the morning on weekdays, Simon?', zh: '平时早上你几点起床，Simon？' },
+          { en: 'I usually get up at 6:45 a.m. and then go for a short jog.', zh: '我通常早上 6:45 起床，然后短跑一会儿。' },
+          { en: 'I like the after-school activities. I go to the Book Club and the Volleyball Club and have lots of fun.', zh: '我喜欢课后活动。我去读书社和排球队，玩得很开心。' },
+          { en: 'I’m in the Football Club. I really enjoy myself there, and I can make friends too.', zh: '我在足球俱乐部。我在那里真的很开心，还能交朋友。' }
         ]
       },
       {
@@ -2718,6 +2744,12 @@ const BOOKS = [
           { en: 'most', zh: '大多数，几乎所有', emoji: '📊' },
           { en: 'festival', zh: '节日；节', emoji: '🎊' },
           { en: 'wedding', zh: '婚礼', emoji: '📝' }
+        ],
+        sentences: [
+          { en: 'I drink milk every day. How about you, Daniel?', zh: '我每天都喝牛奶。你呢，Daniel？' },
+          { en: 'Me too. I also like eggs. It’s healthy for us to have milk and eggs often.', zh: '我也是。我也喜欢鸡蛋。我们经常喝牛奶吃鸡蛋是健康的。' },
+          { en: 'I eat an egg every morning. I also like fish. Fish is good for our health.', zh: '我每天早上吃一个鸡蛋。我也喜欢鱼。鱼对我们的健康有好处。' },
+          { en: 'Carrots. They’re great for our eyes!', zh: '胡萝卜。它们对我们的眼睛很好！' }
         ]
       },
       {
@@ -2746,6 +2778,11 @@ const BOOKS = [
           { en: 'choose', zh: '选择', emoji: '📝' },
           { en: 'size', zh: '尺码；大小', emoji: '📝' },
           { en: 'could', zh: '（礼貌地请求或征询', emoji: '📝' }
+        ],
+        sentences: [
+          { en: 'What colours do you like for your clothes, Simon?', zh: '你的衣服喜欢什么颜色，Simon？' },
+          { en: 'I like warm colours like red and orange. They make me feel happy.', zh: '我喜欢红色和橙色这样的暖色。它们让我感到快乐。' },
+          { en: 'I love cool colours like blue. They make me feel calm.', zh: '我爱蓝色这样的冷色。它们让我感到平静。' }
         ]
       },
       {
@@ -2802,6 +2839,12 @@ const BOOKS = [
           { en: 'habit', zh: '习惯', emoji: '🔁' },
           { en: 'education', zh: '教育', emoji: '📝' },
           { en: 'pay', zh: '付款', emoji: '📝' }
+        ],
+        sentences: [
+          { en: 'Which gift do you like, Millie?', zh: '你喜欢哪个礼物，Millie？' },
+          { en: 'I love those Russian dolls.', zh: '我爱那些俄罗斯套娃。' },
+          { en: 'They’re a set of dolls in different sizes. Usually they come one inside another, from big to small.', zh: '它们是一组大小不同的娃娃。通常一个大套一个小，从大到小。' },
+          { en: 'I love baseball caps. They keep my eyes from the sun. They also look cool!', zh: '我爱棒球帽。它们能遮住阳光。看起来很酷！' }
         ]
       },
       {
@@ -2870,6 +2913,12 @@ const BOOKS = [
           { en: 'something', zh: '某事，某物', emoji: '📝' },
           { en: 'put up', zh: '张贴，挂起', emoji: '📝' },
           { en: 'Spring Festival couplets', zh: '春联', emoji: '📝' }
+        ],
+        sentences: [
+          { en: 'What’s your favourite festival, Millie?', zh: '你最喜欢的节日是什么，Millie？' },
+          { en: 'I love the Dragon Boat Festival. Many people think it’s a festival to remember the great poet, Qu Yuan.', zh: '我爱端午节。很多人认为它是纪念伟大诗人屈原的节日。' },
+          { en: 'We have dragon boat races. They’re exciting. We also eat delicious rice dumplings.', zh: '我们赛龙舟。很刺激。我们还吃美味的粽子。' },
+          { en: 'I like Burns Night, a Scottish festival. It celebrates the life and work of the great poet, Robert Burns.', zh: '我喜欢彭斯之夜，一个苏格兰节日。它纪念伟大诗人罗伯特·彭斯的一生和作品。' }
         ]
       }
     ]
