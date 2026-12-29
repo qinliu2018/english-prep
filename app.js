@@ -1576,6 +1576,11 @@
         </div>
       </div>
       <div class="tip">在灰色字迹上描摹，用手指或笔随写。</div>`;
+    // 切换目标时自动朗读（字母/单词都读）；同一目标重复渲染不重复读
+    if (view.tspoke !== view.ti) {
+      view.tspoke = view.ti;
+      speak(target, playRate());
+    }
     $('#bk').addEventListener('click', () => go('units', { book: view.book }));
     $('#prev').addEventListener('click', () => { view.ti--; renderTrace(); });
     $('#next').addEventListener('click', () => { view.ti++; renderTrace(); });
@@ -1751,6 +1756,9 @@
           '<button data-r="forget">忘了 🔁</button>' +
         '</div>' +
       '</div>';
+    // 进入每个复习条目自动朗读一遍（词/句都读，辅助回忆发音）；
+    // 队列每次 slice(1) 推进，每个条目只渲染一次，故直接读，不会重复
+    speak(it.en, playRate());
     $('#bk').addEventListener('click', () => go('home'));
     $('#say').addEventListener('click', () => speak(it.en, playRate()));
     const rb = $('#rb');
