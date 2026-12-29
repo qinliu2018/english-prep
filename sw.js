@@ -9,11 +9,11 @@
      超出时淘汰最久未使用的。音频已有 localStorage 索引副本 + 播放即预热兜底，
      离线听已缓存的音频即可，不必无限囤积。 */
 
-const CACHE = 'eng-prep-v24';
+const CACHE = 'eng-prep-v25';
 const AUDIO_CACHE = 'eng-prep-audio';
 const AUDIO_MAX_ITEMS = 150;          /* 最多缓存的音频文件数（约 2-3MB，按平均 18KB/个估算） */
 const AUDIO_META = '__meta__';        /* 存 LRU 时间戳的元数据键 */
-const ASSETS = ['./', './index.html', './app.js', './data.js', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
+const ASSETS = ['./', './index.html', './app.js', './data.js', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png', './vendor/jspdf.umd.min.js', './vendor/html2canvas.min.js'];
 
 function isAudio(url) {
   return /\/audio\/[^/]+\.mp3(\?|$)/.test(url);

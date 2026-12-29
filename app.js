@@ -633,6 +633,7 @@
     else if (view.name === 'units') renderUnits();
     else if (view.name === 'unit') renderUnit();
     else if (view.name === 'quiz') renderQuiz();
+    else if (view.name === 'exam') renderExam();
     else if (view.name === 'wrong') renderWrong();
     else if (view.name === 'homework') renderHomework();
     else if (view.name === 'report') renderReport();
@@ -902,6 +903,7 @@
             <button class="btn ghost small" id="traceBtn">✏️ 书写</button>
           </div>` : ''}
         ${hasSents ? `<button class="btn ghost big" id="clozeBtn" style="margin-top:4px;">🧩 填空</button>` : ''}
+        ${(hasWords || hasSents) ? `<button class="btn alt big" id="examBtn" style="margin-top:4px;">📄 综合测试</button>` : ''}
       ` : `
         <div class="card empty">这一课的内容还没录入。<br><br>让爸爸妈妈打开 <b>data.js</b>，<br>照着《三年级上册》的格式添加就行 🙂</div>
       `}`;
@@ -915,6 +917,7 @@
     const spell = $('#spellBtn'); if (spell) spell.addEventListener('click', () => go('spell', { book: b.id, unit: view.unit }));
     const trace = $('#traceBtn'); if (trace) trace.addEventListener('click', () => go('trace', { book: b.id, unit: view.unit }));
     const cloze = $('#clozeBtn'); if (cloze) cloze.addEventListener('click', () => go('cloze', { book: b.id, unit: view.unit }));
+    const exam = $('#examBtn'); if (exam) exam.addEventListener('click', () => go('exam', { book: b.id, unit: view.unit }));
     if (hasWords || hasSents) {
       if (tab === 'words' && hasWords) renderWords(); else if (hasSents) renderSents();
     }
@@ -1141,6 +1144,248 @@
     const tok = autoToken;
     setTimeout(() => { if (tok === autoToken) { view.qi++; renderQuizQ(); } }, right ? 750 : 1800);
   }
+  /* ---------------- 综合测试（整卷：6 题型 + 在线判分 + 打印/下载 PDF） ---------------- */
+  function buildExam(b, ui) {
+    const u = b.units[ui];
+    const words = (u.words || []).slice();
+    const sentences = (u.sentences || []).slice();
+    const global = dedupeByEn(allReadyWords());
+    const pool = dedupeByEn(words.concat(global));   // 干扰项池：本单元 + 全册
+    const pick = (arr, n) => shuffle(arr).slice(0, Math.min(n, arr.length));
+
+    // 选择题生成器：正确答案 + 3 干扰，记录答案下标
+    function mc(make) {
+      return pick(words, 8).map(w => {
+        const o = make(w);
+        const items = shuffle([Object.assign({ t: o.ans }, { correct: true })]
+          .concat(o.distract.map(t => ({ t, correct: false }))));
+        return { q: o.q, opts: items, ansIdx: items.findIndex(x => x.correct) };
+      }).filter(q => q.opts.length >= 2);
+    }
+    // ① 看英文选中文
+    const A = mc(w => ({ q: w.en, ans: w.zh,
+      distract: pick(pool.filter(x => x.zh !== w.zh), 3).map(x => x.zh) }));
+    // ② 看中文选英文
+    const B = mc(w => ({ q: w.zh, ans: w.en,
+      distract: pick(pool.filter(x => x.en !== w.en), 3).map(x => x.en) }));
+    // ③ 选正确音标（仅限有音标的词）
+    const C = mc(w => ({ q: w.en, ans: w.ph,
+      distract: pick(pool.filter(x => x.ph && x.ph !== w.ph && x.en !== w.en), 3).map(x => x.ph) }));
+    // ④ 看中文写单词（短语按空格/连字符分词给分）
+    const D = pick(words, 8).map(w => ({
+      q: w.zh, ans: w.en.toLowerCase(),
+      tokens: w.en.toLowerCase().split(/[\s-]+/).filter(Boolean),
+      ph: w.ph || ''
+    }));
+    // ⑤ 课文填空（句子随机挖 1 个词，留一个输入框）
+    const cands = sentences.filter(s => s.en.trim().split(/\s+/).length >= 3);
+    const E = pick(cands, 5).map(s => {
+      const toks = s.en.split(/(\s+)/);
+      const wi = [];
+      toks.forEach((t, i) => { if (t && !/^\s+$/.test(t)) wi.push(i); });
+      const h = pick(wi, 1)[0];
+      return {
+        before: s.en.slice(0, toks[h]).replace(/\s+$/, ''),
+        after: s.en.slice(toks[h].length),
+        ans: toks[h].toLowerCase(), zh: s.zh, full: s.en
+      };
+    }).filter(q => q.before || q.after);
+    // ⑥ 英译中（句子）
+    const F = pick(sentences, 5).map(s => ({ en: s.en, zh: s.zh }));
+    return { A, B, C, D, E, F, title: u.title };
+  }
+
+  function renderExam() {
+    const b = book(view.book);
+    const u = b && b.units && b.units[view.unit];
+    if (!u || ((!u.words || !u.words.length) && (!u.sentences || !u.sentences.length)))
+      return go('units', { book: view.book });
+    view.exam = buildExam(b, view.unit);
+    examRender();
+  }
+
+  function examSecHtml(ex, id) {
+    let n = 0;
+    return ex.map((q, i) => {
+      n++;
+      if (id === 'A' || id === 'B' || id === 'C') {
+        const lab = id === 'C' ? '选出正确的音标' : (id === 'A' ? '选出正确的中文意思' : '选出正确的英文单词');
+        return '<div class="exq"><span class="exno">' + n + '</span><div class="exqbody">' +
+          '<div class="exqtext">' + esc(lab) + '：<b>' + esc(q.q) + '</b></div>' +
+          '<div class="exopts">' + q.opts.map((o, j) =>
+            '<button class="exopt" data-i="' + i + '" data-j="' + j + '">' + 'ABCD'[j] + '. ' + esc(o.t) + '</button>'
+          ).join('') + '</div>' +
+          '<div class="exans" data-i="' + i + '"></div></div></div>';
+      }
+      if (id === 'D') {
+        return '<div class="exq"><span class="exno">' + n + '</span><div class="exqbody">' +
+          '<div class="exqtext">' + esc(q.q) + (q.ph ? ' <span class="exph">' + esc(q.ph) + '</span>' : '') + '</div>' +
+          '<input class="exinput" data-i="' + i + '" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="写出英文单词 / 短语">' +
+          '<div class="exans" data-i="' + i + '"></div></div></div>';
+      }
+      if (id === 'E') {
+        return '<div class="exq"><span class="exno">' + n + '</span><div class="exqbody">' +
+          '<div class="exqtext">' + esc(q.before) + ' <input class="exinput mid" data-i="' + i + '" type="text" autocomplete="off" autocapitalize="off" placeholder="？">' +
+          esc(q.after) + '</div>' +
+          '<div class="exzh">（' + esc(q.zh) + '）</div>' +
+          '<div class="exans" data-i="' + i + '"></div></div></div>';
+      }
+      if (id === 'F') {
+        return '<div class="exq"><span class="exno">' + n + '</span><div class="exqbody">' +
+          '<div class="exqtext">' + esc(q.en) + '</div>' +
+          '<input class="exinput zh" data-i="' + i + '" type="text" autocomplete="off" placeholder="翻译成中文">' +
+          '<div class="exans" data-i="' + i + '"></div></div></div>';
+      }
+      return '';
+    }).join('');
+  }
+
+  function examRender() {
+    const b = book(view.book);
+    const ex = view.exam;
+    const secs = [
+      ['A', '一、看英文，选中文', ex.A],
+      ['B', '二、看中文，选英文', ex.B],
+      ['C', '三、选出正确的音标', ex.C],
+      ['D', '四、看中文写单词', ex.D],
+      ['E', '五、课文填空', ex.E],
+      ['F', '六、英译中', ex.F]
+    ].filter(s => s[2] && s[2].length);
+    const dateStr = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+    app.innerHTML =
+      '<div class="topbar"><button class="back" id="bk">⬅️</button><div class="title">综合测试</div>' +
+      '<button class="back" id="regen" title="换一套题">🔁</button></div>' +
+      '<div class="paper" id="paper">' +
+        '<div class="paper-head">' +
+          '<div class="paper-bk">' + esc(b.name) + '</div>' +
+          '<div class="paper-tt">' + esc(ex.title) + '</div>' +
+          '<div class="paper-sub">综合测试卷 · 共 ' + secs.length + ' 大题 · ' + esc(dateStr) + '</div>' +
+          '<div class="paper-line">班级：__________　姓名：__________　得分：__________</div>' +
+        '</div>' +
+        secs.map(([id, tit, arr]) =>
+          '<section class="exsec" data-id="' + id + '">' +
+            '<div class="exsect">' + esc(tit) + '（每题 2 分，共 ' + arr.length * 2 + ' 分）</div>' +
+            examSecHtml(arr, id) + '</section>').join('') +
+        '<div class="paper-foot">— 英语预习小助手 · 澳牛制作 —</div>' +
+      '</div>' +
+      '<div class="row" id="exacts">' +
+        '<button class="btn" id="examGrade">✅ 判分</button>' +
+        '<button class="btn ghost" id="examPdf">⬇️ 下载 PDF</button>' +
+        '<button class="btn ghost" id="examPrint">🖨️ 打印</button>' +
+      '</div>' +
+      '<div id="exscore"></div>' +
+      '<div class="tip">做完点「判分」自动批改；「下载 PDF / 打印」可保存或另存为 PDF 文件。</div>';
+
+    $('#bk').addEventListener('click', () => go('unit', { book: b.id, unit: view.unit, tab: 'words', wi: 0 }));
+    $('#regen').addEventListener('click', () => { view.exam = buildExam(b, view.unit); examRender(); });
+    $('#examGrade').addEventListener('click', examGrade);
+    $('#examPdf').addEventListener('click', examDownload);
+    $('#examPrint').addEventListener('click', () => { window.print(); });
+    // 选择题：点选标记（可重选）
+    $all('.exopt').forEach(el => el.addEventListener('click', () => {
+      const i = el.dataset.i, secEl = el.closest('.exsec');
+      $all('.exopt[data-i="' + i + '"]', secEl).forEach(o => o.classList.remove('sel'));
+      el.classList.add('sel');
+    }));
+  }
+
+  function examGrade() {
+    const ex = view.exam;
+    let correct = 0, total = 0;
+    const sec = id => $('.exsec[data-id="' + id + '"]');
+    const mark = (ansEl, isRight) => {
+      total++;
+      ansEl.classList.add(isRight ? 'ok' : 'bad');
+      ansEl.textContent = isRight ? '✓' : '✗';
+      if (isRight) correct++;
+    };
+    // 选择题 A/B/C
+    ['A', 'B', 'C'].forEach(id => {
+      (ex[id] || []).forEach((q, i) => {
+        const btns = $all('.exopt[data-i="' + i + '"]', sec(id));
+        const selBtn = btns.find(o => o.classList.contains('sel'));
+        const ok = !!(selBtn && +selBtn.dataset.j === q.ansIdx);
+        mark(sec(id).querySelector('.exans[data-i="' + i + '"]'), ok);
+      });
+    });
+    // 书写 D
+    (ex.D || []).forEach((q, i) => {
+      const inp = sec('D').querySelector('.exinput[data-i="' + i + '"]');
+      const val = ((inp && inp.value) || '').trim().replace(/\s+/g, ' ').toLowerCase();
+      const ok = val === q.ans || q.tokens.every(t => val.indexOf(t) > -1);
+      mark(sec('D').querySelector('.exans[data-i="' + i + '"]'), ok);
+    });
+    // 填空 E
+    (ex.E || []).forEach((q, i) => {
+      const inp = sec('E').querySelector('.exinput[data-i="' + i + '"]');
+      const val = ((inp && inp.value) || '').trim().toLowerCase().replace(/[’'`]/g, '');
+      const ans = q.ans.replace(/[’'`]/g, '');
+      const ok = val === ans;
+      mark(sec('E').querySelector('.exans[data-i="' + i + '"]'), ok);
+    });
+    // 翻译 F（无法机器判分：填了即给分，提示家长核对）
+    (ex.F || []).forEach((q, i) => {
+      const inp = sec('F').querySelector('.exinput[data-i="' + i + '"]');
+      const ok = ((inp && inp.value) || '').trim().length >= 2;
+      mark(sec('F').querySelector('.exans[data-i="' + i + '"]'), ok);
+    });
+    const pct = total ? Math.round(correct / total * 100) : 0;
+    const stars = pct >= 90 ? 3 : pct >= 60 ? 2 : 1;
+    const key = 'stars_' + view.book + '_' + view.unit;
+    if (stars > store.get(key, 0)) store.set(key, stars);
+    logActivity('quiz');
+    if (stars >= 2) sfxStar();
+    $('#exscore').innerHTML =
+      '<div class="card result" id="exres">' +
+        '<div class="remoji">' + (pct >= 90 ? '🏆' : pct >= 60 ? '💪' : '🌱') + '</div>' +
+        '<div class="rscore">' + pct + ' 分</div>' +
+        '<div class="rstars">' + '⭐'.repeat(stars) + '☆'.repeat(3 - stars) + '</div>' +
+        '<div class="tip">答对 ' + correct + ' / ' + total + ' 题（英译中需家长核对）</div>' +
+        '<div class="row" style="margin-top:14px">' +
+          '<button class="btn" id="exAgain">🔁 换一套</button>' +
+          '<button class="btn ghost" id="exPdf2">⬇️ 下载 PDF</button>' +
+        '</div>' +
+      '</div>';
+    $('#exAgain').addEventListener('click', () => { const bb = book(view.book); view.exam = buildExam(bb, view.unit); examRender(); });
+    $('#exPdf2').addEventListener('click', examDownload);
+    $('#exres').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  /* 整卷截图 → 按 A4 纵向切片 → 逐页写入 jsPDF（跨页连续，不漏内容） */
+  async function examDownload() {
+    const paper = $('#paper');
+    if (!paper) return;
+    const btn = $('#examPdf') || $('#exPdf2');
+    const old = btn.textContent;
+    btn.disabled = true; btn.textContent = '⏳ 生成中…';
+    try {
+      if (!window.jspdf || !window.html2canvas) throw new Error('PDF 库未加载');
+      const { jsPDF } = window.jspdf;
+      const canvas = await window.html2canvas(paper, { scale: 2, backgroundColor: '#ffffff', logging: false });
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageW = 210, pageH = 297, m = 10;
+      const imgW = pageW - 2 * m;
+      const pxPerPage = (pageH - 2 * m) / imgW * canvas.width;   // 每页对应源图像素高（保持比例）
+      let y = 0, page = 0;
+      while (y < canvas.height) {
+        const h = Math.min(pxPerPage, canvas.height - y);
+        const slice = document.createElement('canvas');
+        slice.width = canvas.width; slice.height = h;
+        slice.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+        const dispH = h / canvas.width * imgW;
+        if (page > 0) pdf.addPage();
+        pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', m, m, imgW, dispH);
+        y += pxPerPage; page++;
+      }
+      const bb = book(view.book);
+      pdf.save((bb.name + '-' + view.exam.title + '-综合测试.pdf').replace(/[\\/:*?"<>|]/g, '_'));
+    } catch (e) {
+      if (window.confirm('PDF 生成失败（' + e.message + '）\n改用「打印 → 另存为 PDF」？')) window.print();
+    } finally {
+      btn.disabled = false; btn.textContent = old;
+    }
+  }
+
   function renderResult() {
     const total = view.qs.length, ok = view.ok;
     const pct = total ? Math.round(ok / total * 100) : 0;

@@ -208,11 +208,49 @@
 
   .footer { max-width: 540px; margin: 0 auto; text-align: center; color: #b0b0b0; font-size: 12px; line-height: 1.8; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
   .footer a { color: #b0965a; text-decoration: none; font-weight: 600; }
+
+  /* ---------------- 综合测试（试卷） ---------------- */
+  .paper { background: #fff; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.1); padding: 22px 18px; margin-bottom: 14px; }
+  .paper-head { text-align: center; border-bottom: 2px solid #333; padding-bottom: 12px; margin-bottom: 14px; }
+  .paper-bk { font-size: 15px; color: #888; font-weight: 700; }
+  .paper-tt { font-size: 24px; font-weight: 800; margin: 4px 0; }
+  .paper-sub { font-size: 13px; color: #999; }
+  .paper-line { font-size: 14px; color: #555; margin-top: 10px; letter-spacing: .5px; }
+  .exsec { margin-bottom: 16px; }
+  .exsect { font-size: 16px; font-weight: 800; color: #333; margin: 8px 0 10px; }
+  .exq { display: flex; gap: 8px; margin-bottom: 12px; }
+  .exno { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #f1f3f5; color: #555; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+  .exqbody { flex: 1; min-width: 0; }
+  .exqtext { font-size: 16px; font-weight: 600; line-height: 1.7; word-break: break-word; }
+  .exph { font-size: 13px; color: #8a7db8; font-weight: 400; }
+  .exopts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .exopt { border: 1.5px solid #e0e0e0; border-radius: 10px; background: #fafafa; padding: 10px 10px; font-size: 14px; font-weight: 600; color: #444; cursor: pointer; text-align: left; min-height: 40px; word-break: break-word; }
+  .exopt:active { transform: scale(.98); }
+  .exopt.sel { border-color: #ff9f1c; background: #fff5db; color: #b25e00; }
+  .exinput { width: 100%; font-size: 16px; padding: 10px 12px; border: 1.5px solid #ddd; border-radius: 10px; outline: none; margin-top: 8px; background: #fafafa; font-family: inherit; }
+  .exinput:focus { border-color: #ff9f1c; background: #fff; }
+  .exinput.mid { display: inline-block; width: 120px; margin: 0 4px; vertical-align: middle; border-bottom: 2px solid #ff9f1c; border-radius: 4px 4px 0 0; background: #fff5db; text-align: center; }
+  .exzh { font-size: 13px; color: #999; margin-top: 4px; }
+  .exans { min-height: 20px; margin-top: 4px; font-size: 16px; font-weight: 800; }
+  .exans.ok { color: #2b8a3e; }
+  .exans.bad { color: #e03131; }
+  .paper-foot { text-align: center; color: #bbb; font-size: 12px; margin-top: 10px; border-top: 1px dashed #eee; padding-top: 10px; }
+
+  /* 打印 / 另存为 PDF：只留试卷，隐藏工具按钮与页脚 */
+  @media print {
+    body { background: #fff; }
+    .topbar, .row#exacts, .tip, .footer, #exscore, .back#regen { display: none !important; }
+    #app { max-width: 100%; padding: 0; }
+    .paper { box-shadow: none; border-radius: 0; padding: 0; }
+    .exopt { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
 </style>
 </head>
 <body>
 <div id="app">加载中…</div>
 <footer class="footer">澳牛制作<br>反馈邮箱：<a href="mailto:fnliuqin@163.com">fnliuqin@163.com</a></footer>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>
