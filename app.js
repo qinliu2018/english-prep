@@ -1154,9 +1154,9 @@
     const pool = dedupeByEn(words.concat(global)).filter(noStar);   // 干扰项池：本单元 + 全册（排除带 * 脏词）
     const pick = (arr, n) => shuffle(arr).slice(0, Math.min(n, arr.length));
 
-    // 选择题生成器：正确答案 + 3 干扰，记录答案下标
-    function mc(make) {
-      return pick(words, 8).map(w => {
+    // 选择题生成器：正确答案 + 3 干扰，记录答案下标；src 可选（C 题只从带音标的词里挑）
+    function mc(make, src) {
+      return pick(src || words, 8).map(w => {
         const o = make(w);
         const items = shuffle([Object.assign({ t: o.ans }, { correct: true })]
           .concat(o.distract.map(t => ({ t, correct: false }))));
@@ -1169,9 +1169,10 @@
     // ② 看中文选英文
     const B = mc(w => ({ q: w.zh, ans: w.en,
       distract: pick(pool.filter(x => x.en !== w.en), 3).map(x => x.en) }));
-    // ③ 选正确音标（仅限有音标的词）
+    // ③ 选正确音标（只从带音标的词出题，避免正确项为空）
+    const phWords = words.filter(w => w.ph && w.ph.trim());
     const C = mc(w => ({ q: w.en, ans: w.ph,
-      distract: pick(pool.filter(x => x.ph && x.ph !== w.ph && x.en !== w.en), 3).map(x => x.ph) }));
+      distract: pick(pool.filter(x => x.ph && x.ph !== w.ph && x.en !== w.en), 3).map(x => x.ph) }), phWords);
     // ④ 看中文写单词（短语按空格/连字符分词给分）
     const D = pick(words, 8).map(w => ({
       q: w.zh, ans: w.en.toLowerCase(),
