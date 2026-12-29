@@ -308,7 +308,7 @@
   /* 音频索引副本版本号：索引内容更新（如补生成例句/句子音频）后必须 +1，
      否则旧副本一直命中、新增音频永远用不上（曾导致例句补齐后旧缓存仍无声）。
      规则：副本带版本号且与当前一致才可用；旧版/无版本一律作废重拉。 */
-  const AUDIO_INDEX_VERSION = 10;
+  const AUDIO_INDEX_VERSION = 11;
   function loadAudioIndex() {
     if (AUDIO_INDEX || AUDIO_INDEX_LOADING) return;
     AUDIO_INDEX_LOADING = true;
