@@ -1147,10 +1147,11 @@
   /* ---------------- 综合测试（整卷：6 题型 + 在线判分 + 打印/下载 PDF） ---------------- */
   function buildExam(b, ui) {
     const u = b.units[ui];
-    const words = (u.words || []).slice();
+    const noStar = w => w && w.en && !/^\s*\*/.test(w.en) && w.zh;
+    const words = (u.words || []).slice().filter(noStar);
     const sentences = (u.sentences || []).slice();
     const global = dedupeByEn(allReadyWords());
-    const pool = dedupeByEn(words.concat(global));   // 干扰项池：本单元 + 全册
+    const pool = dedupeByEn(words.concat(global)).filter(noStar);   // 干扰项池：本单元 + 全册（排除带 * 脏词）
     const pick = (arr, n) => shuffle(arr).slice(0, Math.min(n, arr.length));
 
     // 选择题生成器：正确答案 + 3 干扰，记录答案下标
@@ -1177,19 +1178,21 @@
       tokens: w.en.toLowerCase().split(/[\s-]+/).filter(Boolean),
       ph: w.ph || ''
     }));
-    // ⑤ 课文填空（句子随机挖 1 个词，留一个输入框）
+    // ⑤ 课文填空（句子随机挖 1 个词，留一个输入框；用词在句中的真实偏移切前后文）
     const cands = sentences.filter(s => s.en.trim().split(/\s+/).length >= 3);
     const E = pick(cands, 5).map(s => {
-      const toks = s.en.split(/(\s+)/);
-      const wi = [];
-      toks.forEach((t, i) => { if (t && !/^\s+$/.test(t)) wi.push(i); });
-      const h = pick(wi, 1)[0];
+      const m = [];
+      let re = /\S+/g, hit;
+      while ((hit = re.exec(s.en))) m.push({ start: hit.index, end: hit.index + hit[0].length });
+      if (!m.length) return null;
+      const tok = m[pick(m.map((_, i) => i), 1)[0]];
       return {
-        before: s.en.slice(0, toks[h]).replace(/\s+$/, ''),
-        after: s.en.slice(toks[h].length),
-        ans: toks[h].toLowerCase(), zh: s.zh, full: s.en
+        before: s.en.slice(0, tok.start),
+        after: s.en.slice(tok.end),
+        ans: s.en.slice(tok.start, tok.end).toLowerCase(),
+        zh: s.zh, full: s.en
       };
-    }).filter(q => q.before || q.after);
+    }).filter(Boolean);
     // ⑥ 英译中（句子）
     const F = pick(sentences, 5).map(s => ({ en: s.en, zh: s.zh }));
     return { A, B, C, D, E, F, title: u.title };
@@ -1287,6 +1290,7 @@
       $all('.exopt[data-i="' + i + '"]', secEl).forEach(o => o.classList.remove('sel'));
       el.classList.add('sel');
     }));
+    window.__EP_EXAM = ex;   // 调试钩子：暴露当前卷（含正确答案），供自动化验证判分
   }
 
   function examGrade() {
