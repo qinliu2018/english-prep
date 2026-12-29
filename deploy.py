@@ -93,6 +93,35 @@ def check_audio_synced(fail=False):
     return False
 
 
+def check_git_diverged(fail=True):
+    """双通道分叉防护：本脚本经 API 在 origin 上直接建 commit（不经本地 git），
+    跑过一次后本地 HEAD 就会落后 origin——此后 git push 主通道会 non-fast-forward 失败。
+    发布前先看 git rev-list 两侧差异，非空 → 中止并给恢复指引（git fetch && git reset）。
+    rev-list 只比 commit 图不比对文件内容，离线本地也能跑。"""
+    try:
+        out = subprocess.run(
+            ['git', 'rev-list', '--left-right', '--count',
+             'origin/%s...HEAD' % BRANCH],
+            capture_output=True, text=True)
+        if out.returncode != 0:
+            print('>> git 差异检查不可用（%s），跳过' % (out.stderr.strip()[:80] or 'unknown'))
+            return True
+        behind, ahead = [int(x) for x in out.stdout.split()]
+    except Exception as e:
+        print('>> git 差异检查失败（%s），跳过' % e)
+        return True
+    if not behind and not ahead:
+        return True
+    msg = ['!! 本地 git 指针与 origin/%s 已分叉（本地领先 %d / 落后 %d）。' % (BRANCH, ahead, behind)]
+    msg.append('   本脚本经 API 直接推 origin，跑过一次后本地会落后——再 git push 主通道会 non-fast-forward 失败。')
+    msg.append('   恢复：git fetch origin && git reset --hard origin/%s（工作区改动请先 git stash）' % BRANCH)
+    msg.append('   之后一律走 git push 主通道；确要继续用 API 发布可加 --force（不推荐）。')
+    print('\n'.join(msg))
+    if fail:
+        sys.exit(3)
+    return False
+
+
 def get_token():
     global TOKEN
     if TOKEN:
@@ -211,11 +240,16 @@ def main():
     ap.add_argument('--dry-run', action='store_true', help='只预览哪些文件会变，不提交')
     ap.add_argument('--sync-git', action='store_true', help='发布后同步本地 git 指针（保留工作区文件）')
     ap.add_argument('--force', action='store_true',
-                    help='跳过 audio/ 双通道同步检查（不推荐：MP3 未 push 时发布 index 会 404 脱节）')
+                    help='跳过 audio/ 双通道同步检查与 git 分叉检查'
+                         '（不推荐：MP3 未 push 时发布 index 会 404 脱节；指针分叉后 git push 主通道会失败）')
     args = ap.parse_args()
 
     print('>> 提示：主发布通道是 git push（git add -A && git commit && git push origin main），'
           '一次提交带走站点文件+index.json+MP3，无脱节。本脚本仅在 git push 失败时作兜底。')
+
+    # ---- 0a. 双通道分叉防护：本地指针与 origin 不一致时，本次 API 发布会让分叉加重，
+    #         且后续 git push 主通道必然 non-fast-forward 失败——先拦住 ----
+    check_git_diverged(fail=not (args.dry_run or args.force))
 
     # ---- 0. 音频双通道脱节防护（index.json 走 API，MP3 走 git push）----
     # 仅当本次确实要发布 index.json 时才检查；否则（纯站点/文档发布）不拦

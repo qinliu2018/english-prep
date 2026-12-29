@@ -778,6 +778,13 @@
   }
 
   /* ---------------- 首页 ---------------- */
+  /* 版次标签：从 book.edition 推导，首页册按钮上一眼看出哪本是新教材哪本是旧版。
+     换新版时只需把 data.js 的 edition 改成「译林版 · 新教材（2026秋）」格式即自动更新。 */
+  function editionTag(b) {
+    const m = /新教材（(\d{4})(秋|春)）/.exec(b.edition || '');
+    return m ? m[1] + m[2] + '新版' : '旧版待换';
+  }
+
   function renderHome() {
     const days = streakDays();
     const wrong = store.get('wrong', []);
@@ -799,7 +806,7 @@
       <div class="grid">${BOOKS.filter(b => stageOf(b.id) === stage).map(b => `
         <button class="book${b.ready ? '' : ' lock'}" data-book="${b.id}">
           <div>${esc(b.name)}</div>
-          <div class="bsub">${b.ready ? '✅ 已录入' : '待录入'}</div>
+          <div class="bsub">${b.ready ? '✅ 已录入 · ' + editionTag(b) : '待录入'}</div>
         </button>`).join('')}
       </div>
       <div class="section-title">工具</div>
