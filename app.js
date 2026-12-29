@@ -1670,6 +1670,11 @@
           '<button class="btn ghost small" id="say">🔊 听句子</button>' +
         '</div>' +
       '</div>';
+    // 进入新题自动朗读句子（与单词卡一致）；只在题号变化时读一次，点候选词不重复读
+    if (view.cspokeQ !== view.cqi) {
+      view.cspokeQ = view.cqi;
+      speak(q.en, playRate());
+    }
     $('#bk').addEventListener('click', function () { go('unit', { book: view.book, unit: view.unit, tab: 'sent' }); });
     $('#say').addEventListener('click', function () { speak(q.en, playRate()); });
     $all('.opt').forEach(function (el) {
