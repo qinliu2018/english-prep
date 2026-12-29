@@ -1488,6 +1488,11 @@
         <div class="dresult" id="sres">${esc(view.smsg || '')}</div>
       </div>
       <div class="tip">按正确顺序点击字母，拼出单词。</div>`;
+    // 进入新词自动朗读（与单词卡/填空一致）；只在词序变化时读一次，点字母不重复读
+    if (view.sspokeI !== view.si) {
+      view.sspokeI = view.si;
+      speak(w.en, playRate());
+    }
     $('#bk').addEventListener('click', () => go('units', { book: view.book }));
     $('#say').addEventListener('click', () => speak(w.en, playRate()));
     $('#reset').addEventListener('click', () => { view.sslots = []; view.smsg = ''; renderSpellGame(); });

@@ -9,7 +9,7 @@
      超出时淘汰最久未使用的。音频已有 localStorage 索引副本 + 播放即预热兜底，
      离线听已缓存的音频即可，不必无限囤积。 */
 
-const CACHE = 'eng-prep-v20';
+const CACHE = 'eng-prep-v21';
 const AUDIO_CACHE = 'eng-prep-audio';
 const AUDIO_MAX_ITEMS = 150;          /* 最多缓存的音频文件数（约 2-3MB，按平均 18KB/个估算） */
 const AUDIO_META = '__meta__';        /* 存 LRU 时间戳的元数据键 */
