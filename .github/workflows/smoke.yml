@@ -49,3 +49,9 @@ jobs:
 
       - name: Run smoke test
         run: python test/smoke.py http://127.0.0.1:8899/index.html
+
+      - name: Run book verify (5a/6a, 7b/8b/9b, 9a)
+        run: |
+          python test/verify_5a6a.py http://127.0.0.1:8899/index.html
+          python test/verify_new_books.py http://127.0.0.1:8899/index.html
+          python test/verify_9a.py http://127.0.0.1:8899/index.html

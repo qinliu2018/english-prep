@@ -16,7 +16,7 @@ idx = json.load(open(os.path.join(ROOT, 'audio', 'index.json'), encoding='utf-8'
 def audio_ok(t):
     return os.path.exists(os.path.join(ROOT, 'audio', hashlib.md5(t.encode('utf-8')).hexdigest() + '.mp3'))
 
-probe = ['energetic', 'never give up', 'peanut', 'calligraphy', "What's your dream for the future, Millie?"]
+probe = ['energetic', 'come up with', 'peanut', 'calligraphy', "What's your dream for the future, Millie?"]
 for w in probe:
     check(f'9a 音频[{w}]', w in idx and audio_ok(w), idx.get(w))
 
