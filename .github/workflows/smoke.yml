@@ -38,6 +38,9 @@ jobs:
       - name: Schema regression (node)
         run: node test/test_schema.js
 
+      - name: README stats drift check (node)
+        run: node tools/update-readme-stats.js
+
       - name: Audio integrity check
         run: python test/check_audio.py
 
