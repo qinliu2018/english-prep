@@ -48,6 +48,28 @@ function checkSent(bid, uid, s, label) {
   if (/[一-龥]/.test(en)) fail(`${bid} ${label} 混入中文: ${en}`);
 }
 
+/* 单元内重复词检测：单词卡 renderWords 直接遍历 u.words 不过滤，
+   同一 en 在单元内出现两次，学员翻卡就会看到重复。
+   - 同词同义（zh 也相同）→ fail，基本是录入错误；
+   - 同词不同义（zh 不同）→ warn，一词多义合法保留，留痕即可。 */
+function checkDupInUnit(bid, uid, words) {
+  const seen = new Map();
+  (words || []).forEach(w => {
+    const k = (w.en || '').trim().toLowerCase();
+    if (!k) return;
+    if (seen.has(k)) {
+      const first = seen.get(k);
+      if ((first.zh || '').trim() === (w.zh || '').trim()) {
+        fail(`${bid}/${uid} 重复词（同词同义，疑似录入错误）: ${w.en}`);
+      } else {
+        warn(`${bid}/${uid} 一词多义（已保留）: ${w.en}`);
+      }
+    } else {
+      seen.set(k, w);
+    }
+  });
+}
+
 let readyCount = 0, offCount = 0;
 BOOKS.forEach(b => {
   // 结构：id / name / ready / units
@@ -64,6 +86,7 @@ BOOKS.forEach(b => {
     if (!u.title) fail(`${b.id} unit[${i}] 缺 title`);
     const uid = u.title || i;
     (u.words || []).forEach(x => { checkWord(b.id, uid, x); w++; });
+    checkDupInUnit(b.id, uid, u.words);
     (u.sentences || []).forEach(x => { checkSent(b.id, uid, x, 'sentence'); s++; });
     (u.phrases || []).forEach(x => { checkSent(b.id, uid, x, 'phrase'); p++; });
   });
