@@ -1356,7 +1356,7 @@
     $('#exres').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  /* 整卷截图 → 按 A4 纵向切片 → 逐页写入 jsPDF（跨页连续，不漏内容） */
+  /* 整卷截图 → 等比缩放塞进「两页 A4」区域 → 上下对半各占一页（输出恒定 2 页） */
   async function examDownload() {
     const paper = $('#paper');
     if (!paper) return;
@@ -1369,19 +1369,29 @@
       const canvas = await window.html2canvas(paper, { scale: 2, backgroundColor: '#ffffff', logging: false });
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pageW = 210, pageH = 297, m = 10;
-      const imgW = pageW - 2 * m;
-      const pxPerPage = (pageH - 2 * m) / imgW * canvas.width;   // 每页对应源图像素高（保持比例）
-      let y = 0, page = 0;
-      while (y < canvas.height) {
-        const h = Math.min(pxPerPage, canvas.height - y);
-        const slice = document.createElement('canvas');
-        slice.width = canvas.width; slice.height = h;
-        slice.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
-        const dispH = h / canvas.width * imgW;
-        if (page > 0) pdf.addPage();
-        pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', m, m, imgW, dispH);
-        y += pxPerPage; page++;
-      }
+      const imgW = pageW - 2 * m;             // 190mm 可用宽
+      const pageHUsable = pageH - 2 * m;      // 277mm 每页可用高
+      const totalHUsable = pageHUsable * 2;   // 554mm 两页总可用高
+      // 整卷等比缩放塞进「两页 A4」区域（190×554mm），不拉伸、不裁切：
+      // 高卷按高度压缩、矮卷按宽度充满；输出恒定 2 页
+      const scale = Math.min(imgW / canvas.width, totalHUsable / canvas.height);
+      const dispW = canvas.width * scale;               // 整卷显示宽 mm
+      const dispH = canvas.height * scale;              // 整卷显示高 mm（≤554）
+      const left = (pageW - dispW) / 2;                 // 水平居中
+      const top1 = m + (totalHUsable - dispH) / 2;      // 页1上边距（两页区垂直居中）
+      const halfH = dispH / 2;                          // 每半高 mm（≤277，保证不超页）
+      const halfPx = Math.ceil(canvas.height / 2);
+      const half = (fromPx, toPx) => {
+        const s = document.createElement('canvas');
+        s.width = canvas.width; s.height = toPx - fromPx;
+        s.getContext('2d').drawImage(canvas, 0, fromPx, canvas.width, toPx - fromPx, 0, 0, canvas.width, toPx - fromPx);
+        return s.toDataURL('image/jpeg', 0.92);
+      };
+      // 第 1 页：上半
+      pdf.addImage(half(0, halfPx), 'JPEG', left, top1, dispW, halfH);
+      // 第 2 页：下半
+      pdf.addPage();
+      pdf.addImage(half(halfPx, canvas.height), 'JPEG', left, m, dispW, halfH);
       const bb = book(view.book);
       pdf.save((bb.name + '-' + view.exam.title + '-综合测试.pdf').replace(/[\\/:*?"<>|]/g, '_'));
     } catch (e) {
