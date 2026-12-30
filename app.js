@@ -1224,7 +1224,7 @@
       if (id === 'D') {
         return '<div class="exq"><span class="exno">' + n + '</span><div class="exqbody">' +
           '<div class="exqtext">' + esc(q.q) + (q.ph ? ' <span class="exph">' + esc(q.ph) + '</span>' : '') + '</div>' +
-          '<input class="exinput" data-i="' + i + '" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="写出英文单词 / 短语">' +
+          '<input class="exinput" data-i="' + i + '" type="text" autocomplete="off" autocapitalize="off" autocorrect="off">' +
           '<div class="exans" data-i="' + i + '"></div></div></div>';
       }
       if (id === 'E') {
@@ -1237,7 +1237,7 @@
       if (id === 'F') {
         return '<div class="exq"><span class="exno">' + n + '</span><div class="exqbody">' +
           '<div class="exqtext">' + esc(q.en) + '</div>' +
-          '<input class="exinput zh" data-i="' + i + '" type="text" autocomplete="off" placeholder="翻译成中文">' +
+          '<input class="exinput zh" data-i="' + i + '" type="text" autocomplete="off">' +
           '<div class="exans" data-i="' + i + '"></div></div></div>';
       }
       return '';
