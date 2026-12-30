@@ -1356,47 +1356,80 @@
     $('#exres').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  /* 整卷截图 → 等比缩放塞进「两页 A4」区域 → 上下对半各占一页（输出恒定 2 页） */
+  /* 整卷截图 → 按 A4 高度纵向切片 → 逐页写入 jsPDF（统一 A4 纸）。
+     排版策略：截图前临时给试卷注入「A4 宽 + 题组多列 + 紧凑字号」（截图后恢复）。
+     运行时依次试 2/3/4 列，选「页数最少、同页数取最矮」的一档，
+     让短卷尽量 1 页、长卷 2 页、内容撑满不留大空白。列数不是越多越好
+     （奇数题组会产生孤儿行、列更窄单题组反而更高），故按实测高度择优。 */
   async function examDownload() {
     const paper = $('#paper');
     if (!paper) return;
     const btn = $('#examPdf') || $('#exPdf2');
     const old = btn.textContent;
     btn.disabled = true; btn.textContent = '⏳ 生成中…';
+    // A4 @96dpi：纸宽 ≈794px、scale=2 截图。pxPerPage=每张 A4 可容布局像素高。
+    const PAPER_PX = 794, SCALE = 2, pageW = 210, pageH = 297, m = 10;
+    const imgW = pageW - 2 * m;
+    const PX_PER_PAGE = (pageH - 2 * m) / imgW * PAPER_PX;   // 布局像素/页 ≈1157（paperH 是布局像素）
+    // 生成某列数的紧凑排版 CSS（head/foot 独占整行，题组 c 列并排）
+    const pdfCss = c => {
+      const basis = c === 1 ? '100%' : 'calc(100%/' + c + ' - 14px)';
+      return (
+        '#app{max-width:none!important;width:828px!important;padding:0!important}' +
+        '#paper{width:' + PAPER_PX + 'px!important;margin:0 auto!important;box-shadow:none!important;border-radius:0!important;' +
+        'display:flex!important;flex-wrap:wrap!important;gap:14px!important;box-sizing:border-box!important;padding:18px!important}' +
+        '#paper>.paper-head{flex:0 0 100%;width:100%!important;padding-bottom:8px!important;margin-bottom:6px!important}' +
+        '#paper>.exsec{flex:0 0 ' + basis + ';min-width:0;margin:0!important}' +
+        '#paper>.paper-foot{flex:0 0 100%;width:100%!important}' +
+        '#paper .paper-tt{font-size:20px!important;margin:2px 0!important}' +
+        '#paper .exsect{font-size:13px!important;margin:4px 0 6px!important}' +
+        '#paper .exq{margin-bottom:5px!important;gap:6px!important}' +
+        '#paper .exno{width:18px!important;height:18px!important;font-size:11px!important}' +
+        '#paper .exqtext{font-size:12.5px!important;line-height:1.45!important}' +
+        '#paper .exph{font-size:11px!important}' +
+        '#paper .exopts{gap:5px!important;margin-top:5px!important}' +
+        '#paper .exopt{font-size:11px!important;padding:6px 7px!important;min-height:0!important}' +
+        '#paper .exinput{font-size:13px!important;padding:5px 8px!important;margin-top:5px!important}' +
+        '#paper .exzh{font-size:11px!important;margin-top:2px!important}'
+      );
+    };
+    const raf2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const styleEl = document.createElement('style');
+    styleEl.id = '__epPdfStyle';
+    const setCss = css => { styleEl.textContent = css; };
+    const paperH = () => Math.round(paper.getBoundingClientRect().height);
     try {
       if (!window.jspdf || !window.html2canvas) throw new Error('PDF 库未加载');
       const { jsPDF } = window.jspdf;
-      const canvas = await window.html2canvas(paper, { scale: 2, backgroundColor: '#ffffff', logging: false });
+      (document.head || document.documentElement).appendChild(styleEl);   // 挂载样式容器（finally 移除）
+      // 逐档试列数，选「页数最少、同页数取最矮」
+      let best = { c: 2, h: 0, p: Infinity };
+      for (const c of [2, 3, 4]) {
+        setCss(pdfCss(c)); await raf2();
+        const h = paperH(), p = Math.ceil(h / PX_PER_PAGE);
+        if (p < best.p || (p === best.p && h < best.h)) best = { c, h, p };
+      }
+      setCss(pdfCss(best.c)); await raf2();   // 用胜出的列数重新布局
+      const canvas = await window.html2canvas(paper, { scale: SCALE, backgroundColor: '#ffffff', logging: false });
       const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageW = 210, pageH = 297, m = 10;
-      const imgW = pageW - 2 * m;             // 190mm 可用宽
-      const pageHUsable = pageH - 2 * m;      // 277mm 每页可用高
-      const totalHUsable = pageHUsable * 2;   // 554mm 两页总可用高
-      // 整卷等比缩放塞进「两页 A4」区域（190×554mm），不拉伸、不裁切：
-      // 高卷按高度压缩、矮卷按宽度充满；输出恒定 2 页
-      const scale = Math.min(imgW / canvas.width, totalHUsable / canvas.height);
-      const dispW = canvas.width * scale;               // 整卷显示宽 mm
-      const dispH = canvas.height * scale;              // 整卷显示高 mm（≤554）
-      const left = (pageW - dispW) / 2;                 // 水平居中
-      const top1 = m + (totalHUsable - dispH) / 2;      // 页1上边距（两页区垂直居中）
-      const halfH = dispH / 2;                          // 每半高 mm（≤277，保证不超页）
-      const halfPx = Math.ceil(canvas.height / 2);
-      const half = (fromPx, toPx) => {
-        const s = document.createElement('canvas');
-        s.width = canvas.width; s.height = toPx - fromPx;
-        s.getContext('2d').drawImage(canvas, 0, fromPx, canvas.width, toPx - fromPx, 0, 0, canvas.width, toPx - fromPx);
-        return s.toDataURL('image/jpeg', 0.92);
-      };
-      // 第 1 页：上半
-      pdf.addImage(half(0, halfPx), 'JPEG', left, top1, dispW, halfH);
-      // 第 2 页：下半
-      pdf.addPage();
-      pdf.addImage(half(halfPx, canvas.height), 'JPEG', left, m, dispW, halfH);
+      const pxPerPage = (pageH - 2 * m) / imgW * canvas.width;   // 用实际 canvas 宽换算
+      let y = 0, page = 0;
+      while (y < canvas.height) {
+        const h = Math.min(pxPerPage, canvas.height - y);
+        const slice = document.createElement('canvas');
+        slice.width = canvas.width; slice.height = h;
+        slice.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+        const dispH = h / canvas.width * imgW;
+        if (page > 0) pdf.addPage();
+        pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', m, m, imgW, dispH);
+        y += pxPerPage; page++;
+      }
       const bb = book(view.book);
       pdf.save((bb.name + '-' + view.exam.title + '-综合测试.pdf').replace(/[\\/:*?"<>|]/g, '_'));
     } catch (e) {
       if (window.confirm('PDF 生成失败（' + e.message + '）\n改用「打印 → 另存为 PDF」？')) window.print();
     } finally {
+      if (styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);   // 恢复页面原排版
       btn.disabled = false; btn.textContent = old;
     }
   }
