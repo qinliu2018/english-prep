@@ -1,62 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="660" viewBox="0 0 900 660" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="780" viewBox="0 0 900 780" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
   <defs>
     <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
       <path d="M0,0 L8,3 L0,6 Z" fill="#5f6b7a"/>
     </marker>
-    <marker id="arrR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-      <path d="M0,0 L8,3 L0,6 Z" fill="#b03a2e"/>
-    </marker>
   </defs>
-  <rect width="900" height="660" fill="#f7f9fc"/>
-  <text x="450" y="40" text-anchor="middle" font-size="22" font-weight="bold" fill="#1f2d3d">english-prep 发布流程（主通道 git push · 兜底 deploy.py）</text>
+  <rect width="900" height="780" fill="#f7f9fc"/>
+  <text x="450" y="40" text-anchor="middle" font-size="22" font-weight="bold" fill="#1f2d3d">english-prep 发布流程（git 分支 → PR → CI 门禁 → 合并）</text>
+  <text x="450" y="58" text-anchor="middle" font-size="12" fill="#8a97a8">2026-12-30 起：main 分支受保护，直接 push 会被拒，必须走 PR 且 smoke 全绿才合并</text>
 
   <!-- ① 本地自检 -->
-  <rect x="300" y="64" width="260" height="50" rx="10" fill="#ffffff" stroke="#c3cbd6" stroke-width="1.5"/>
-  <text x="430" y="86" text-anchor="middle" font-size="14" fill="#1f2d3d">① 本地自检</text>
-  <text x="430" y="104" text-anchor="middle" font-size="12" fill="#5f6b7a">node --check ×3 · git status</text>
-  <line x1="430" y1="114" x2="430" y2="146" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="280" y="76" width="300" height="50" rx="10" fill="#ffffff" stroke="#c3cbd6" stroke-width="1.5"/>
+  <text x="430" y="98" text-anchor="middle" font-size="14" fill="#1f2d3d">① 本地自检</text>
+  <text x="430" y="116" text-anchor="middle" font-size="12" fill="#5f6b7a">node --check ×3 · git status · git diff --stat</text>
+  <line x1="430" y1="126" x2="430" y2="156" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
 
   <!-- ② 版本自增 -->
-  <rect x="290" y="148" width="280" height="66" rx="10" fill="#fff6e5" stroke="#e8a33d" stroke-width="1.5"/>
-  <text x="430" y="170" text-anchor="middle" font-size="14" fill="#8a5a00">② 版本自增（内容变才做）</text>
-  <text x="430" y="190" text-anchor="middle" font-size="12" fill="#a06a10">站点变 → sw.js 缓存名 eng-prep-vN +1</text>
-  <text x="430" y="208" text-anchor="middle" font-size="12" fill="#a06a10">音频索引变 → AUDIO_INDEX_VERSION +1</text>
-  <line x1="430" y1="214" x2="430" y2="246" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="280" y="158" width="300" height="66" rx="10" fill="#fff6e5" stroke="#e8a33d" stroke-width="1.5"/>
+  <text x="430" y="180" text-anchor="middle" font-size="14" fill="#8a5a00">② 版本自增（内容变才做）</text>
+  <text x="430" y="200" text-anchor="middle" font-size="12" fill="#a06a10">站点变 → sw.js 缓存名 eng-prep-vN +1</text>
+  <text x="430" y="218" text-anchor="middle" font-size="12" fill="#a06a10">音频索引变 → AUDIO_INDEX_VERSION +1</text>
+  <line x1="430" y1="224" x2="430" y2="254" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
 
-  <!-- ③ git push 主通道 -->
-  <rect x="283" y="248" width="294" height="80" rx="10" fill="#eafaf0" stroke="#3dbb7a" stroke-width="2"/>
-  <text x="430" y="272" text-anchor="middle" font-size="14" font-weight="bold" fill="#1c7a4b">③ git push（主通道，推荐）</text>
-  <text x="430" y="292" text-anchor="middle" font-size="12" fill="#2e8b5c">git add -A &amp;&amp; git commit -m &amp;&amp; git push</text>
-  <text x="430" y="312" text-anchor="middle" font-size="12" fill="#2e8b5c">单提交：站点 + index.json + MP3 同批</text>
+  <!-- ③ 走 PR -->
+  <rect x="280" y="256" width="300" height="90" rx="10" fill="#eafaf0" stroke="#3dbb7a" stroke-width="2"/>
+  <text x="430" y="280" text-anchor="middle" font-size="14" font-weight="bold" fill="#1c7a4b">③ 开分支 + 提交 + 开 PR</text>
+  <text x="430" y="300" text-anchor="middle" font-size="12" fill="#2e8b5c">git checkout -b xxx &amp;&amp; git add -A &amp;&amp; git commit</text>
+  <text x="430" y="318" text-anchor="middle" font-size="12" fill="#2e8b5c">git push origin xxx &amp;&amp; gh pr create --fill</text>
+  <text x="430" y="338" text-anchor="middle" font-size="12" fill="#2e8b5c">单提交：站点 + index.json + MP3 同批</text>
+  <line x1="430" y1="346" x2="430" y2="376" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
 
-  <!-- ④ 发布后验证 -->
-  <line x1="430" y1="328" x2="430" y2="440" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
-  <rect x="283" y="442" width="294" height="84" rx="10" fill="#e8f4ff" stroke="#3d8fe8" stroke-width="1.5"/>
-  <text x="430" y="466" text-anchor="middle" font-size="14" fill="#0b4f9e">④ 发布后验证（等 1~2 分钟）</text>
-  <text x="430" y="486" text-anchor="middle" font-size="12" fill="#3d6fa8">HEAD == origin/main · 线上 md5 比对</text>
-  <text x="430" y="506" text-anchor="middle" font-size="12" fill="#3d6fa8">浏览器硬刷新；平板重进即拉新</text>
+  <!-- ④ CI 门禁（强调） -->
+  <rect x="280" y="378" width="300" height="104" rx="10" fill="#efeaff" stroke="#5e60ce" stroke-width="2.5"/>
+  <text x="430" y="402" text-anchor="middle" font-size="14" font-weight="bold" fill="#3d3fa3">④ CI 门禁（smoke 必须绿）</text>
+  <text x="430" y="422" text-anchor="middle" font-size="12" fill="#4a4cb0">语法 / 单测 / schema / README 漂移 / 音频完整性</text>
+  <text x="430" y="440" text-anchor="middle" font-size="12" fill="#4a4cb0">冒烟 15 项 / 逐册验证 / 全 21 册综合测试</text>
+  <text x="430" y="462" text-anchor="middle" font-size="12" font-weight="bold" fill="#8a2be2">CI 红 → 不能合并（硬门禁）</text>
+  <text x="430" y="478" text-anchor="middle" font-size="11" fill="#6d6fbb">约 6 分钟：gh pr checks &lt;branch&gt; 盯进度</text>
+  <line x1="430" y1="482" x2="430" y2="512" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
 
-  <!-- 分支：git push 失败 → 兜底 deploy.py -->
-  <line x1="577" y1="288" x2="616" y2="288" stroke="#b03a2e" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arrR)"/>
-  <text x="596" y="278" text-anchor="middle" font-size="11" fill="#b03a2e">push 失败</text>
-  <rect x="618" y="248" width="262" height="120" rx="10" fill="#fdeaea" stroke="#d9534f" stroke-width="1.5"/>
-  <text x="749" y="272" text-anchor="middle" font-size="13" font-weight="bold" fill="#a02622">兜底：python deploy.py</text>
-  <text x="749" y="294" text-anchor="middle" font-size="11" fill="#b03a2e">Git Data API 原子提交（限流/断网时）</text>
-  <text x="749" y="314" text-anchor="middle" font-size="11" fill="#b03a2e">只发 FILES + index.json，不含 MP3</text>
-  <text x="749" y="334" text-anchor="middle" font-size="11" fill="#b03a2e">⚠ MP3 须先 git push，否则线上 404</text>
-  <text x="749" y="354" text-anchor="middle" font-size="11" fill="#b03a2e">自动跳过未变文件 + 自动递增 sw</text>
-  <!-- 兜底汇入 ④ -->
-  <polyline points="749,368 749,484 577,484" fill="none" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
+  <!-- ⑤ 合并 + Pages -->
+  <rect x="280" y="514" width="300" height="80" rx="10" fill="#e8f4ff" stroke="#3d8fe8" stroke-width="1.5"/>
+  <text x="430" y="538" text-anchor="middle" font-size="14" fill="#0b4f9e">⑤ 合并 PR + GitHub Pages 构建</text>
+  <text x="430" y="558" text-anchor="middle" font-size="12" fill="#3d6fa8">gh pr merge --squash --delete-branch</text>
+  <text x="430" y="578" text-anchor="middle" font-size="12" fill="#3d6fa8">Pages 自动构建（1~2 分钟）</text>
+  <line x1="430" y1="594" x2="430" y2="624" stroke="#5f6b7a" stroke-width="1.5" marker-end="url(#arr)"/>
 
-  <!-- 左：原子性说明 -->
-  <rect x="40" y="248" width="205" height="104" rx="10" fill="#ffffff" stroke="#c3cbd6" stroke-width="1.5"/>
-  <text x="142" y="274" text-anchor="middle" font-size="13" font-weight="bold" fill="#1f2d3d">单提交原子</text>
-  <text x="142" y="296" text-anchor="middle" font-size="12" fill="#5f6b7a">要么整体生效</text>
-  <text x="142" y="314" text-anchor="middle" font-size="12" fill="#5f6b7a">要么整体失败</text>
-  <text x="142" y="332" text-anchor="middle" font-size="12" fill="#5f6b7a">线上不半新半旧</text>
-  <text x="142" y="350" text-anchor="middle" font-size="11" fill="#8a97a8">index.json 与 MP3 同批</text>
-  <line x1="283" y1="288" x2="247" y2="288" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+  <!-- ⑥ 发布后验证 -->
+  <rect x="280" y="626" width="300" height="80" rx="10" fill="#ffffff" stroke="#c3cbd6" stroke-width="1.5"/>
+  <text x="430" y="650" text-anchor="middle" font-size="14" fill="#1f2d3d">⑥ 发布后验证</text>
+  <text x="430" y="670" text-anchor="middle" font-size="12" fill="#5f6b7a">HEAD == origin/main · 线上 md5 比对</text>
+  <text x="430" y="688" text-anchor="middle" font-size="12" fill="#5f6b7a">浏览器硬刷新；平板重进即拉新</text>
+
+  <!-- 左：原子性说明（对齐 ③） -->
+  <rect x="40" y="256" width="205" height="104" rx="10" fill="#ffffff" stroke="#c3cbd6" stroke-width="1.5"/>
+  <text x="142" y="282" text-anchor="middle" font-size="13" font-weight="bold" fill="#1f2d3d">单提交原子</text>
+  <text x="142" y="304" text-anchor="middle" font-size="12" fill="#5f6b7a">要么整体生效</text>
+  <text x="142" y="322" text-anchor="middle" font-size="12" fill="#5f6b7a">要么整体失败</text>
+  <text x="142" y="340" text-anchor="middle" font-size="12" fill="#5f6b7a">线上不半新半旧</text>
+  <text x="142" y="356" text-anchor="middle" font-size="11" fill="#8a97a8">index.json 与 MP3 同批</text>
+  <line x1="280" y1="300" x2="247" y2="300" stroke="#5f6b7a" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+
+  <!-- 右：废弃通道（红框，不画连线汇入） -->
+  <rect x="618" y="256" width="262" height="120" rx="10" fill="#fdeaea" stroke="#d9534f" stroke-width="1.5" stroke-dasharray="6 3"/>
+  <text x="749" y="282" text-anchor="middle" font-size="14" font-weight="bold" fill="#a02622">⛔ 旧通道：python deploy.py</text>
+  <text x="749" y="306" text-anchor="middle" font-size="12" fill="#b03a2e">2026-12-30 门禁上线后作废</text>
+  <text x="749" y="326" text-anchor="middle" font-size="11" fill="#b03a2e">API 直改 main ref 被同规则拒绝</text>
+  <text x="749" y="344" text-anchor="middle" font-size="11" fill="#b03a2e">发布一律走 git push + PR</text>
+  <text x="749" y="364" text-anchor="middle" font-size="11" fill="#b03a2e">紧急情况见手册「二、紧急情况」</text>
 
   <!-- 底部备注 -->
-  <text x="450" y="628" text-anchor="middle" font-size="11" fill="#8a97a8">纯文档变更（README / 手册）不触发版本自增 —— 不影响页面 / 音频，无需让平板重下缓存</text>
+  <text x="450" y="748" text-anchor="middle" font-size="11" fill="#8a97a8">纯文档变更（README / 手册）不触发版本自增 —— 不影响页面 / 音频，无需让平板重下缓存</text>
 </svg>
