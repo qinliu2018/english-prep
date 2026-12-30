@@ -105,6 +105,27 @@ with sync_playwright() as p:
     sw = page.evaluate("() => navigator.serviceWorker.getRegistrations().then(rs => rs.length)")
     check('SW 注册', sw >= 1, '%d 个' % sw)
 
+    # 11. 离线验证（SW 预缓存是否真正生效——iPad 离线的核心价值）
+    # 等 SW 激活 + 预缓存完成后，CDP 模拟断网 → 重新导航 → 页面仍应渲染
+    if sw >= 1:
+        try:
+            page.evaluate("() => Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(r, 8000))])")
+            page.wait_for_timeout(500)  # 给预缓存落盘一点余量
+            cdp = page.context.new_cdp_session(page)
+            try:
+                cdp.send('Network.emulateNetworkConditions',
+                         {'offline': True, 'latency': 0, 'downloadThroughput': -1, 'uploadThroughput': -1})
+                page.goto(BASE, wait_until='load', timeout=15000)
+                offline_title = (page.text_content('.title') or '').strip()
+                check('离线-页面渲染', '英语预习小助手' in offline_title, offline_title)
+                offline_books = page.locator('.book').count()
+                check('离线-册按钮', offline_books >= 2, '%d 个' % offline_books)
+            finally:
+                cdp.send('Network.emulateNetworkConditions',
+                         {'offline': False, 'latency': 0, 'downloadThroughput': -1, 'uploadThroughput': -1})
+        except Exception as e:
+            check('离线-页面渲染', False, 'CDP 离线模拟失败: %s' % str(e)[:100])
+
     browser.close()
 
 print('=== 冒烟结果 ===')
