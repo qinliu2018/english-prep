@@ -19,29 +19,29 @@ iPad / 手机 / 电脑浏览器直接打开就能用。
 
 > 完整可照抄的操作步骤、校验与排障见 `发布操作手册.md`（含流程图 `发布流程图.svg`）。
 
-**主通道：git push**（几乎所有情况都用它）
+**唯一通道：git 分支 → PR → CI 门禁 → 合并**（2026-12-30 起 main 分支受保护）
 
 改了 `data.js` 等文件后，在本目录运行：
 
 ```
-git add -A && git commit -m "更新 xxx" && git push origin main
+git checkout -b fix/xxx                          # 开分支（不能在 main 上提交）
+git add -A && git commit -m "更新 xxx"
+git push origin fix/xxx
+gh pr create --fill                               # 开 PR
+gh pr checks fix/xxx                              # 盯 CI（约 6 分钟）
+gh pr merge --squash --delete-branch              # CI 全绿后合并
 ```
 
 一次提交同时带走站点文件 + `audio/index.json` + 全部 MP3，**原子上线不脱节**。
-发布后等 1 分钟左右 GitHub Pages 刷新即可看到新内容。
+合并后等 1~2 分钟 GitHub Pages 刷新即可看到新内容。
 
 > 内容变化时记得手动递增两个版本开关，让平板离线缓存干净刷新：
 > `app.js` 的 `AUDIO_INDEX_VERSION`（音频变时）和 `sw.js` 的 `CACHE`（站点内容变时）。
 
-**兜底通道：deploy.py**（仅当 git push 因网络/限流失败）
-
-```
-python deploy.py --dry-run      # 先预览变更清单
-python deploy.py -m "更新 5a"    # 走 GitHub API 原子提交
-```
-
-⚠️ 它只发清单文件 + `audio/index.json`，**不含 MP3**。动了音频时必须**先 git push 把 MP3 推上去**，
-再用它发 index.json，否则线上索引指向尚不存在的 MP3（脚本会主动拦截并提示）。
+**⚠️ 不能做的事**：
+- ❌ `git push origin main` 会被拒（`GH006`），必须走 PR
+- ❌ `deploy.py`（旧 API 直改 ref 兜底）已作废——它会被同一条规则拒
+- ❌ 紧急情况要绕过：见 `发布操作手册.md` 的「二、紧急情况」步骤，事后必须恢复门禁
 
 ## 文件说明
 
@@ -52,7 +52,7 @@ python deploy.py -m "更新 5a"    # 走 GitHub API 原子提交
 | `data.js` | **教材内容数据** + 每日作业配置 `HOMEWORK` |
 | `sw.js` | Service Worker 离线缓存（网络优先，离线回退缓存；内容变化时手动递增 `CACHE` 缓存名） |
 | `manifest.json` | PWA 主屏幕配置 |
-| `deploy.py` | 发布**兜底**脚本（主通道是 git push；本脚本走 GitHub API，仅 git push 失败时用） |
+| `deploy.py` | 旧发布脚本（**已作废**，2026-12-30 门禁上线后 API 直改 ref 被拒；保留供参考，勿再使用） |
 | `发布操作手册.md` / `发布流程图.svg` | 发布步骤、校验与排障说明（随站点一起发布） |
 | `icon-180/192/512.png` | 主屏幕图标（橙色底 + "英" 字） |
 | `gen_icons.py` | 生成图标的脚本 |
