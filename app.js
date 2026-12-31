@@ -1673,7 +1673,7 @@
           <button class="round" id="say" style="font-size:22px;width:56px;height:56px;">🔊</button>
         </div>
         ${hasSents ? `<div class="row" style="margin-bottom:10px;"><button class="mini" id="typeToggle">切换：${useSents ? '单词' : '句子'}</button></div>` : ''}
-        <input type="text" class="dinput" id="ans" value="" placeholder="${useSents ? '写出整句英文' : '拼出英文单词'}" autocomplete="off" autocorrect="off" spellcheck="false" ${answered ? 'disabled' : ''}>
+        <input type="text" class="dinput" id="ans" value="" autocomplete="off" autocorrect="off" spellcheck="false" ${answered ? 'disabled' : ''}>
         <div class="dresult ${view.dright ? 'ok' : 'bad'}" id="dres">${esc(view.dmsg || '')}</div>
         ${answered ? `
           <div class="row">
