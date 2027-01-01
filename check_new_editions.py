@@ -19,7 +19,11 @@
 
 基线存储：.workbuddy/edition_baseline.json
   {"source": {"5上": {"pdf": "...", "md5": "...", "pages": 119, "units": 8, "module": true, "set": "2026-12-29"}},
-   "marked": {"8上": "2026-12-29"}}
+   "marked": {"8上": "2026-12-29"},
+   "legacy": {"5上": ["译林版小学英语PDF/译林版英语五年级上册.pdf"]}}
+  legacy = 已知旧版残留（结构不同但确认是更旧教材的 PDF）：检查时忽略，不当作"疑似新版"提醒。
+    python check_new_editions.py --legacy 5上 "译林版小学英语PDF/译林版英语五年级上册.pdf"
+    python check_new_editions.py --unlegacy 5上 "..."   # 撤销
 """
 import os, re, json, sys, datetime, hashlib
 try:
@@ -108,6 +112,7 @@ def load_state():
     st = json.load(open(BASELINE, encoding='utf-8')) if os.path.exists(BASELINE) else {}
     st.setdefault('source', {})
     st.setdefault('marked', {})
+    st.setdefault('legacy', {})
     return st
 
 
@@ -209,6 +214,44 @@ def main():
                               ' '.join(argv[i + 1:])))
             return 0
 
+    # --legacy / --unlegacy：登记/撤销「已知旧版残留」PDF（结构不同但确认是旧版，忽略不提醒）
+    for flag in ('--legacy', '--unlegacy'):
+        if flag in argv:
+            i = argv.index(flag)
+            rest = argv[i + 1:]
+            if len(rest) < 2:
+                print('用法：--%s <年级+册> <PDF路径...>' % flag.strip('-'))
+                return 2
+            key, pdfs = rest[0], rest[1:]
+            if key not in KEY2BID:
+                nk = norm_grade_sem(key)
+                key = nk if nk in KEY2BID else key
+            if key not in KEY2BID:
+                print('!! 无法识别年级+册：' + rest[0])
+                return 2
+            lst = st['legacy'].setdefault(key, [])
+            for p in pdfs:
+                if os.path.isabs(p):
+                    rel = os.path.relpath(p, ROOT)
+                elif os.path.exists(os.path.join(ROOT, p)):
+                    rel = p
+                elif os.path.exists(p):
+                    rel = os.path.relpath(os.path.abspath(p), ROOT)
+                else:
+                    print('!! 文件不存在：' + p)
+                    continue
+                rel = rel.replace('\\', '/')
+                if flag == '--legacy':
+                    if rel not in [x.replace('\\', '/') for x in lst]:
+                        lst.append(rel)
+                else:
+                    lst[:] = [x for x in lst if x.replace('\\', '/') != rel]
+            if not lst:
+                st['legacy'].pop(key, None)
+            save_state(st)
+            print('已%s旧版残留：%s %s' % ('登记' if flag == '--legacy' else '撤销', key, ' '.join(pdfs)))
+            return 0
+
     if not HAS_FITZ:
         print('!! 缺少 PyMuPDF（pip install PyMuPDF）。')
         return 2
@@ -229,8 +272,10 @@ def main():
                 fp = pdf_fingerprint(os.path.join(ROOT, rel))
                 tag = '（扫描版/无文字）' if fp['units'] == 0 else \
                       ' / '.join(fp['titles'].get(n, '?') for n in sorted(fp['titles'])[:8])
-                print('      [%dp/%d单元%s] %s' % (fp['pages'], fp['units'],
-                                                  '/Module' if fp['module'] else '', rel))
+                legacy_set = {x.replace('\\', '/') for x in st['legacy'].get(k, [])}
+                mark = '（已知旧版残留·忽略）' if rel.replace('\\', '/') in legacy_set else ''
+                print('      [%dp/%d单元%s] %s%s' % (fp['pages'], fp['units'],
+                                                  '/Module' if fp['module'] else '', rel, mark))
                 if tag:
                     print('               %s' % tag)
             if not groups.get(k):
@@ -250,9 +295,14 @@ def main():
         if not base:
             print('  · %s: 未设基线源（%d 份 PDF，--set %s 指定）' % (label, len(cands), k))
             continue
+        legacy_set = {x.replace('\\', '/') for x in st['legacy'].get(k, [])}
         verdict = 'same'
         detail = None
+        n_legacy = 0
         for rel in cands:
+            if rel.replace('\\', '/') in legacy_set:
+                n_legacy += 1
+                continue   # 已登记的旧版残留
             p = os.path.join(ROOT, rel)
             if base.get('md5') and md5_12(p) == base['md5']:
                 continue   # 基线副本
@@ -274,6 +324,8 @@ def main():
             nscans.append(label)
         else:
             print('  ✓ %s: 与基线同版（%d 份 PDF）' % (label, len(cands)))
+        if n_legacy:
+            print('      ↳ 另忽略 %d 份已登记的旧版残留（--legacy）' % n_legacy)
 
     print()
     if flags:
